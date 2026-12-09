@@ -75,7 +75,22 @@ export interface Tag {
 /** Une ligne de saisie : un montant pour une catégorie, sur un mois donné. */
 export interface BudgetLine {
   categoryId: string
+  /**
+   * Montant réellement reçu, dépensé ou mis de côté. C'est le « budget réel »
+   * du cahier des charges.
+   */
   amount: number
+  /**
+   * Montant prévu pour ce mois, saisi à l'avance dans la vue « Budget prévu ».
+   *
+   * Il est porté par la ligne, et non déduit d'un mois de référence : le
+   * cahier des charges veut que l'utilisateur « vérifie les montants et puisse
+   * ajuster leur répartition avant de commencer son suivi ». Une prévision
+   * déduite ne se corrige pas.
+   *
+   * Absent, il n'y a pas de prévision pour cette ligne — ce n'est pas zéro.
+   */
+  planned?: number
   /**
    * Identité de la ligne dans son mois. Absente, c'est la catégorie qui
    * identifie — le cas courant. Une catégorie peut porter plusieurs lignes :

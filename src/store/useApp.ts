@@ -107,6 +107,8 @@ interface AppState {
   setTheme: (theme: ThemeChoice) => void
   setActiveMonth: (month: MonthKey) => void
   setLine: (month: MonthKey, categoryId: string, amount: number, key?: string) => void
+  /** Montant prévu d'une ligne, saisi dans la vue « Budget prévu ». */
+  setPlanned: (month: MonthKey, categoryId: string, planned: number, key?: string) => void
   addExtraLine: (month: MonthKey, categoryId: string, label?: string, amount?: number) => void
   removeLine: (month: MonthKey, key: string) => void
   ensureMonth: (month: MonthKey) => void
@@ -271,16 +273,48 @@ export const useApp = create<AppState>()(
       setTheme: (theme) => set({ theme }),
       setActiveMonth: (activeMonth) => set({ activeMonth }),
 
+      /**
+       * Ouvre un mois, et le prépare.
+       *
+       * Un mois neuf n'arrive pas vide : le cahier des charges veut que
+       * l'utilisateur « vérifie les montants et puisse ajuster leur
+       * répartition » — il faut donc qu'il y ait quelque chose à vérifier.
+       * Le prévisionnel est repris du mois précédent, prévision d'abord, à
+       * défaut montant réel, et les montants réels partent à zéro : c'est le
+       * mois à venir, rien n'a encore eu lieu.
+       *
+       * Ce qui n'est pas reconduit : le report de fin de mois, écrit par la
+       * clôture ; les dépenses ponctuelles, qui ne se répètent pas par
+       * définition ; les postes retirés depuis.
+       */
       ensureMonth: (month) =>
-        set((state) =>
-          state.budgets.some((b) => b.month === month)
-            ? state
-            : {
-                budgets: [...state.budgets, { month, lines: [], closed: false }].sort((a, b) =>
-                  a.month.localeCompare(b.month),
-                ),
-              },
-        ),
+        set((state) => {
+          if (state.budgets.some((b) => b.month === month)) return state
+
+          const precedent = state.budgets.find((b) => b.month === addMonths(month, -1))
+          const lines = (precedent?.lines ?? [])
+            .filter(
+              (line) =>
+                !line.oneOff &&
+                !state.retired[line.categoryId] &&
+                line.categoryId !== 'inc_carryover' &&
+                (line.planned ?? line.amount) > 0,
+            )
+            .map((line) => ({
+              categoryId: line.categoryId,
+              key: line.key,
+              label: line.label,
+              tagIds: line.tagIds,
+              amount: 0,
+              planned: line.planned ?? line.amount,
+            }))
+
+          return {
+            budgets: [...state.budgets, { month, lines, closed: false }].sort((a, b) =>
+              a.month.localeCompare(b.month),
+            ),
+          }
+        }),
 
       setLine: (month, categoryId, amount, key) =>
         set((state) => {
@@ -298,7 +332,41 @@ export const useApp = create<AppState>()(
               // caractère ponctuel de la ligne survivent à la modification.
               const existing = budget.lines.find((l) => lineKey(l) === cible)
               const lines = budget.lines.filter((l) => lineKey(l) !== cible)
-              if (amount > 0) lines.push({ ...existing, categoryId, key, amount })
+              /*
+               * Une ligne à zéro disparaît — sauf si elle porte une prévision.
+               * Prévoir 400 € et n'avoir encore rien payé est l'état normal
+               * d'un début de mois : effacer la ligne effacerait la prévision.
+               */
+              if (amount > 0 || existing?.planned !== undefined) {
+                lines.push({ ...existing, categoryId, key, amount })
+              }
+              return { ...budget, lines }
+            }),
+          }
+        }),
+
+      setPlanned: (month, categoryId, planned, key) =>
+        set((state) => {
+          const budgets = state.budgets.some((b) => b.month === month)
+            ? state.budgets
+            : [...state.budgets, { month, lines: [], closed: false }].sort((a, b) =>
+                a.month.localeCompare(b.month),
+              )
+
+          const cible = key ?? categoryId
+          return {
+            budgets: budgets.map((budget) => {
+              if (budget.month !== month || budget.closed) return budget
+              const existing = budget.lines.find((l) => lineKey(l) === cible)
+              const lines = budget.lines.filter((l) => lineKey(l) !== cible)
+
+              // Remettre la prévision à zéro, c'est la retirer : la ligne ne
+              // survit alors que si un montant réel y figure déjà.
+              if (planned > 0) {
+                lines.push({ ...existing, categoryId, key, amount: existing?.amount ?? 0, planned })
+              } else if ((existing?.amount ?? 0) > 0) {
+                lines.push({ ...existing, categoryId, key, amount: existing!.amount, planned: undefined })
+              }
               return { ...budget, lines }
             }),
           }

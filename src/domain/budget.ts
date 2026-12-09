@@ -13,7 +13,7 @@ const EMPTY_TOTALS = (): FlowTotals => ({
   saving: 0,
 })
 
-/** Somme des lignes d'un mois, ventilée par flux. */
+/** Somme des montants réels d'un mois, ventilée par poste. */
 export function totalsByFlow(budget: MonthBudget | undefined): FlowTotals {
   const totals = EMPTY_TOTALS()
   if (!budget) return totals
@@ -23,6 +23,36 @@ export function totalsByFlow(budget: MonthBudget | undefined): FlowTotals {
     totals[category.flow] += line.amount
   }
   return totals
+}
+
+/**
+ * Somme des montants *prévus* d'un mois, ventilée par poste.
+ *
+ * Une ligne sans prévision ne compte pas : prévoir zéro et n'avoir rien prévu
+ * sont deux choses différentes, et le « reste à répartir » doit le refléter.
+ */
+export function plannedTotalsByFlow(budget: MonthBudget | undefined): FlowTotals {
+  const totals = EMPTY_TOTALS()
+  if (!budget) return totals
+  for (const line of budget.lines) {
+    const category = CATEGORY_BY_ID[line.categoryId]
+    if (!category || line.planned === undefined) continue
+    totals[category.flow] += line.planned
+  }
+  return totals
+}
+
+/** Les cinq postes de sortie : tout ce qui n'est pas un revenu. */
+export const SORTIES: Flow[] = ['charge', 'envelope', 'debt', 'provision', 'saving']
+
+/**
+ * En-tête de la vue « Budget prévu » : ce qui entre, ce qui est déjà affecté,
+ * ce qui reste à placer.
+ */
+export function repartitionPrevue(budget: MonthBudget | undefined) {
+  const prevu = plannedTotalsByFlow(budget)
+  const reparti = SORTIES.reduce((total, flow) => total + prevu[flow], 0)
+  return { revenus: prevu.income, reparti, resteARepartir: prevu.income - reparti }
 }
 
 /** Ventilation d'un flux par catégorie, triée du plus lourd au plus léger. */

@@ -3,7 +3,14 @@ import { AnimatePresence, motion } from 'framer-motion'
 import clsx from 'clsx'
 import { useApp } from '../store/useApp'
 import { CATEGORIES, CATEGORY_BY_ID, FLOW_META, FLOW_ORDER, categoriesOf } from '../domain/categories'
-import { pocketBalance, pocketCategoryId, summarize, totalsByFlow } from '../domain/budget'
+import {
+  plannedTotalsByFlow,
+  pocketBalance,
+  pocketCategoryId,
+  repartitionPrevue,
+  summarize,
+  totalsByFlow,
+} from '../domain/budget'
 import { Button, Card, Chip } from '../components/ui/primitives'
 import { TONE } from '../components/ui/tone'
 import { Icon } from '../components/Icon'
@@ -28,6 +35,7 @@ const MOODS: { value: 1 | 2 | 3 | 4 | 5; label: string; icon: string }[] = [
 export function MonthEntry() {
   const budgets = useApp((s) => s.budgets)
   const setLine = useApp((s) => s.setLine)
+  const setPlanned = useApp((s) => s.setPlanned)
   const ensureMonth = useApp((s) => s.ensureMonth)
   const closeMonth = useApp((s) => s.closeMonth)
   const reopenMonth = useApp((s) => s.reopenMonth)
@@ -46,6 +54,12 @@ export function MonthEntry() {
   const fallback = budgets.some((b) => b.month === live) ? live : (budgets[budgets.length - 1]?.month ?? live)
   const [month, setMonth] = useState(fallback)
   const [openFlow, setOpenFlow] = useState<Flow | null>('income')
+  /**
+   * Vue courante. Le cahier des charges en décrit deux : « Budget prévu »
+   * pour organiser avant, « Budget réel » pour suivre pendant. Un mois
+   * clôturé n'a plus rien à organiser : il s'ouvre sur le réel.
+   */
+  const [vue, setVue] = useState<'prevu' | 'reel'>('reel')
   const [closing, setClosing] = useState(false)
   const [celebrate, setCelebrate] = useState(false)
   /** Ligne dont le volet étiquettes / ponctuel est ouvert. */
@@ -82,6 +96,8 @@ export function MonthEntry() {
   }
 
   const filledCount = budget?.lines.length ?? 0
+  const repartition = repartitionPrevue(budget)
+  const prevuParPoste = plannedTotalsByFlow(budget)
 
   function copyPrevious() {
     if (!previous || locked) return
@@ -178,11 +194,83 @@ export function MonthEntry() {
         </div>
       </header>
 
-      {/* La partie haute : budget prévu contre réel saisi, façon tableau de bord */}
+      {/*
+        Bascule entre les deux vues du cahier des charges. Elles ne montrent
+        pas les mêmes chiffres parce qu'elles ne répondent pas à la même
+        question : « comment je répartis ? » avant le mois, « où j'en suis ? »
+        pendant.
+      */}
+      <div className="flex gap-1.5 rounded-full border border-line bg-surface-2 p-1">
+        {([
+          { id: 'prevu' as const, label: 'Budget prévu' },
+          { id: 'reel' as const, label: 'Budget réel' },
+        ]).map((onglet) => (
+          <button
+            key={onglet.id}
+            type="button"
+            onClick={() => setVue(onglet.id)}
+            aria-pressed={vue === onglet.id}
+            className={clsx(
+              'flex-1 rounded-full px-4 py-2 text-[0.88rem] font-semibold transition',
+              vue === onglet.id ? 'bg-brand text-on-accent shadow-soft' : 'text-ink-soft hover:text-ink',
+            )}
+          >
+            {onglet.label}
+          </button>
+        ))}
+      </div>
+
       <div className="relative">
         {celebrate && <Confetti />}
-        <BudgetVsReal month={month} summary={summary} />
+        <div className="grid grid-cols-3 gap-2.5">
+          {(vue === 'prevu'
+            ? [
+                { label: 'Revenus prévus', valeur: repartition.revenus, tone: 'mint' as const },
+                { label: 'Budget réparti', valeur: repartition.reparti, tone: 'indigo' as const },
+                {
+                  label: 'Reste à répartir',
+                  valeur: repartition.resteARepartir,
+                  // Un reste négatif, c'est un budget qui promet plus qu'il ne
+                  // reçoit : il doit se voir.
+                  tone: repartition.resteARepartir < 0 ? ('berry' as const) : ('brand' as const),
+                },
+              ]
+            : [
+                { label: 'Revenus reçus', valeur: summary.totals.income, tone: 'mint' as const },
+                {
+                  label: 'Disponible à ce jour',
+                  valeur: summary.available,
+                  tone: summary.available < 0 ? ('berry' as const) : ('brand' as const),
+                  aide: 'Selon les montants enregistrés',
+                },
+                {
+                  label: 'Reste estimé en fin de mois',
+                  valeur: summary.endOfMonth,
+                  tone: summary.endOfMonth < 0 ? ('berry' as const) : ('indigo' as const),
+                  aide: 'Selon les prévisions restantes',
+                },
+              ]
+          ).map((bloc) => (
+            <div
+              key={bloc.label}
+              className={clsx('rounded-2xl border p-3', TONE[bloc.tone].bg, TONE[bloc.tone].border)}
+            >
+              <p className="text-[0.64rem] font-semibold uppercase leading-tight tracking-wider text-ink-muted">
+                {bloc.label}
+              </p>
+              <p className={clsx('tabular mt-1 font-display text-xl leading-none', TONE[bloc.tone].deep)}>
+                {euro(bloc.valeur)}
+              </p>
+              {'aide' in bloc && bloc.aide && (
+                <p className="mt-1 text-[0.62rem] leading-tight text-ink-muted">{bloc.aide}</p>
+              )}
+            </div>
+          ))}
+        </div>
       </div>
+
+      {/* Le comparatif détaillé n'a de sens qu'une fois le mois entamé. */}
+      {vue === 'reel' && <BudgetVsReal month={month} summary={summary} />}
 
       <ReferenceCard month={month} />
 
@@ -295,11 +383,27 @@ export function MonthEntry() {
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block font-display text-[1.05rem] leading-tight text-ink">{meta.label}</span>
-                  <span className="block text-[0.78rem] text-ink-muted">
-                    {filled} ligne(s) saisie(s)
+                  <span className="block truncate text-[0.76rem] text-ink-muted">
+                    {vue === 'prevu'
+                      ? meta.hint
+                      : prevuParPoste[flow] > 0
+                        ? /* « Prévu : 1 500 € · À payer : 430 € », comme la
+                             maquette. Au-delà du prévu, le mot change : une
+                             sortie qui dépasse est un dépassement, un revenu
+                             qui dépasse est une bonne nouvelle. */
+                          `Prévu : ${euro(prevuParPoste[flow])} · ${
+                            prevuParPoste[flow] - total >= 0
+                              ? `${flow === 'income' ? 'À recevoir' : 'À payer'} : ${euro(prevuParPoste[flow] - total)}`
+                              : flow === 'income'
+                                ? `Reçu en plus : ${euro(total - prevuParPoste[flow])}`
+                                : `Dépassé de ${euro(total - prevuParPoste[flow])}`
+                          }`
+                        : `${filled} ligne(s) saisie(s)`}
                   </span>
                 </span>
-                <span className={clsx('tabular font-display text-xl', TONE[meta.tone].text)}>{euro(total)}</span>
+                <span className={clsx('tabular font-display text-xl', TONE[meta.tone].text)}>
+                  {euro(vue === 'prevu' ? prevuParPoste[flow] : total)}
+                </span>
                 <Icon name={isOpen ? 'ChevronDown' : 'ChevronRight'} size={17} className="ml-1 text-ink-muted" />
               </button>
 
@@ -419,11 +523,24 @@ export function MonthEntry() {
                                 min={0}
                                 step={1}
                                 disabled={locked || auto}
-                                value={line?.amount || ''}
-                                placeholder="0"
-                                onChange={(event) =>
-                                  setLine(month, category.id, Math.max(0, Number(event.target.value)), line?.key)
+                                /*
+                                  Le même champ sert aux deux vues, mais
+                                  n'écrit pas au même endroit : la prévision en
+                                  vue « prévu », le montant réel en vue
+                                  « réel ». C'est ce qui permet de comparer les
+                                  deux ensuite.
+                                */
+                                value={(vue === 'prevu' ? line?.planned : line?.amount) || ''}
+                                placeholder={
+                                  vue === 'reel' && line?.planned !== undefined
+                                    ? String(line.planned)
+                                    : '0'
                                 }
+                                onChange={(event) => {
+                                  const valeur = Math.max(0, Number(event.target.value))
+                                  if (vue === 'prevu') setPlanned(month, category.id, valeur, line?.key)
+                                  else setLine(month, category.id, valeur, line?.key)
+                                }}
                                 className={clsx(
                                   'tabular w-24 rounded-xl border bg-surface px-3 py-2 pr-7 text-right text-[0.9rem] text-ink outline-none transition sm:w-28',
                                   'disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-ink-muted',
