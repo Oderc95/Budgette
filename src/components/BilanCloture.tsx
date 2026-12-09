@@ -9,6 +9,7 @@ import { BADGE_BY_ID } from '../domain/challenges'
 import { GROWTH_STAGES, levelFromXp, stageForLevel } from '../domain/gamification'
 import { summarize } from '../domain/budget'
 import { euro, monthLabel } from '../lib/format'
+import { useBoutonRetour } from '../lib/useBoutonRetour'
 
 /**
  * Cérémonie de fin de mois.
@@ -38,6 +39,8 @@ function Ceremonie() {
   const profile = useApp((s) => s.profile)
 
   const [acte, setActe] = useState(0)
+  // Fermer la cérémonie, plutôt que quitter l'application.
+  useBoutonRetour(true, clearBilan)
 
   useEffect(() => {
     const minuteries = [

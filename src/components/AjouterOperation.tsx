@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import clsx from 'clsx'
 import { useApp } from '../store/useApp'
@@ -7,19 +7,44 @@ import { Button } from './ui/primitives'
 import { TONE } from './ui/tone'
 import { Icon } from './Icon'
 import { euro, monthLabel } from '../lib/format'
+import { useBoutonRetour } from '../lib/useBoutonRetour'
 
 /**
  * Ajouter une opération.
  *
- * Le cahier des charges veut qu'on puisse « renseigner une dépense » sans
- * passer par l'écran de saisie complet : c'est le geste du quotidien, celui
- * qu'on fait en sortant du magasin. Le panneau s'ouvre donc de partout, tient
- * en trois gestes — chercher, choisir, chiffrer — et se referme.
+ * Le cahier des charges veut qu'on puisse renseigner un mouvement sans passer
+ * par l'écran de saisie complet : c'est le geste du quotidien, celui qu'on
+ * fait en sortant du magasin ou le jour de la paie. Le panneau s'ouvre donc
+ * de partout, tient en quatre gestes — le sens, chercher, choisir, chiffrer —
+ * et se referme.
  *
- * La recherche porte sur le nom du poste et sur celui de sa famille : on tape
- * « courses » et on trouve « Épicerie », parce qu'on ne connaît pas par cœur
- * le nom que l'application a choisi.
+ * **Le sens se choisit en premier, et se voit sans chercher.** Une opération
+ * n'est pas forcément une dépense : un salaire, un remboursement, une prime
+ * en sont aussi. Un panneau qui n'offrirait que des dépenses laisserait
+ * croire que les rentrées se saisissent ailleurs — elles se saisissent ici.
+ *
+ * La recherche porte sur le nom du poste, sur celui de sa famille et sur des
+ * synonymes : on tape « courses » et on trouve « Épicerie », parce qu'on ne
+ * connaît pas par cœur le nom que l'application a choisi.
  */
+
+/** Les deux sens d'une opération, et ce qu'ils changent à l'écran. */
+const SENS = [
+  {
+    id: 'depense' as const,
+    label: 'Dépense',
+    icon: 'ArrowDownFromLine',
+    verbe: 'Dépensé',
+    tone: 'berry' as const,
+  },
+  {
+    id: 'rentree' as const,
+    label: 'Rentrée d’argent',
+    icon: 'TrendingUp',
+    verbe: 'Reçu',
+    tone: 'mint' as const,
+  },
+]
 export function AjouterOperation({
   month,
   onClose,
@@ -29,6 +54,7 @@ export function AjouterOperation({
 }) {
   const addOperation = useApp((s) => s.addOperation)
 
+  const [sens, setSens] = useState<'depense' | 'rentree'>('depense')
   const [recherche, setRecherche] = useState('')
   const [choisie, setChoisie] = useState<string | null>(null)
   const [montant, setMontant] = useState('')
@@ -47,14 +73,26 @@ export function AjouterOperation({
 
     return CATEGORIES.filter(
       (c) =>
-        c.flow !== 'income' &&
+        (sens === 'rentree' ? c.flow === 'income' : c.flow !== 'income') &&
+        // Le report de fin de mois est écrit par la clôture : il se lit, il
+        // ne se saisit pas.
         c.id !== 'inc_carryover' &&
         (terme.length === 0 ||
           correspond(c.label) ||
           correspond(FAMILY_META[c.family].label) ||
           (c.aliases ?? []).some(correspond)),
     ).slice(0, terme.length === 0 ? 8 : 20)
-  }, [recherche])
+  }, [recherche, sens])
+
+  /*
+   * Le bouton retour défait le dernier geste plutôt que de tout fermer :
+   * revenir au choix du poste si l'on est sur le montant, fermer sinon.
+   */
+  const reculer = useCallback(() => {
+    if (choisie) setChoisie(null)
+    else onClose()
+  }, [choisie, onClose])
+  useBoutonRetour(true, reculer)
 
   const categorie = choisie ? CATEGORY_BY_ID[choisie] : null
   const valeur = Math.max(0, Number(montant))
@@ -95,6 +133,35 @@ export function AjouterOperation({
           </button>
         </div>
 
+        {/*
+          Le sens, avant tout le reste. Changer de sens remet le choix du
+          poste à zéro : un salaire n'est pas une catégorie de dépense, garder
+          la sélection n'aurait pas de sens.
+        */}
+        <div className="flex gap-1.5 rounded-full border border-line bg-surface-2 p-1">
+          {SENS.map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              onClick={() => {
+                setSens(option.id)
+                setChoisie(null)
+                setRecherche('')
+              }}
+              aria-pressed={sens === option.id}
+              className={clsx(
+                'flex flex-1 items-center justify-center gap-2 rounded-full px-3 py-2 text-[0.86rem] font-semibold transition',
+                sens === option.id
+                  ? clsx(TONE[option.tone].solid, 'text-on-accent shadow-soft')
+                  : 'text-ink-soft hover:text-ink',
+              )}
+            >
+              <Icon name={option.icon} size={15} />
+              {option.label}
+            </button>
+          ))}
+        </div>
+
         {categorie ? (
           /* Poste choisi : on ne demande plus que le montant. */
           <div className="flex flex-col gap-3">
@@ -113,7 +180,11 @@ export function AjouterOperation({
               <span className="min-w-0 flex-1">
                 <span className="block text-[0.92rem] font-semibold text-ink">{categorie.label}</span>
                 <span className="block text-[0.74rem] text-ink-muted">
-                  {FAMILY_META[categorie.family].label} · {FLOW_META[categorie.flow].label}
+                  {/* Famille et poste portent parfois le même nom — « Revenus ·
+                      Revenus » ne dit rien deux fois utilement. */}
+                  {FAMILY_META[categorie.family].label === FLOW_META[categorie.flow].label
+                    ? FLOW_META[categorie.flow].label
+                    : `${FAMILY_META[categorie.family].label} · ${FLOW_META[categorie.flow].label}`}
                 </span>
               </span>
               <span className="shrink-0 text-[0.76rem] font-semibold text-brand-deep">Changer</span>
@@ -145,8 +216,20 @@ export function AjouterOperation({
               className="rounded-xl border border-line bg-surface px-4 py-3 text-ink outline-none focus:border-brand"
             />
 
-            <Button size="lg" full icon="Check" disabled={valeur <= 0} onClick={enregistrer}>
-              Enregistrer {valeur > 0 && euro(valeur)}
+            {/* Le bouton porte la couleur du sens : vert pour ce qui entre,
+                framboise pour ce qui sort. Le geste se confirme de l'œil
+                avant de se lire. */}
+            <Button
+              size="lg"
+              full
+              icon="Check"
+              disabled={valeur <= 0}
+              onClick={enregistrer}
+              className={clsx(
+                sens === 'rentree' && 'bg-none bg-mint text-on-accent hover:opacity-90',
+              )}
+            >
+              {SENS.find((o) => o.id === sens)!.verbe} {valeur > 0 ? euro(valeur) : ''}
             </Button>
           </div>
         ) : (
@@ -158,7 +241,11 @@ export function AjouterOperation({
                 autoFocus
                 value={recherche}
                 onChange={(event) => setRecherche(event.target.value)}
-                placeholder="Rechercher : courses, essence, loyer…"
+                placeholder={
+                  sens === 'rentree'
+                    ? 'Rechercher : salaire, prime, allocation…'
+                    : 'Rechercher : courses, essence, loyer…'
+                }
                 className="w-full rounded-xl border border-line bg-surface py-3 pl-10 pr-4 text-ink outline-none focus:border-brand"
               />
               <span className="pointer-events-none absolute inset-y-0 left-3 grid place-items-center text-ink-muted">
@@ -168,7 +255,9 @@ export function AjouterOperation({
 
             {resultats.length === 0 ? (
               <p className="py-6 text-center text-[0.86rem] text-ink-muted">
-                Aucun poste ne correspond. Essayez le nom de la famille — « logement », « santé ».
+                {sens === 'rentree'
+                  ? 'Aucune source de revenu ne correspond. Essayez « salaire », « aide », « pension ».'
+                  : 'Aucun poste ne correspond. Essayez le nom de la famille — « logement », « santé ».'}
               </p>
             ) : (
               <ul className="flex flex-col gap-1.5">

@@ -120,17 +120,17 @@ export const FAMILY_ORDER: Family[] = [
 export const CATEGORIES: Category[] = [
   /* ------------------------------- Revenus ------------------------------- */
   { id: 'inc_carryover', label: 'Report du mois précédent', flow: 'income', family: 'revenus', icon: 'Undo2', hint: 'Reste de fin de mois, reporté à la clôture' },
-  { id: 'inc_salary', label: 'Salaire', flow: 'income', family: 'revenus', icon: 'Wallet', recurring: true },
-  { id: 'inc_freelance', label: 'Activité indépendante', flow: 'income', family: 'revenus', icon: 'Terminal', hint: 'Missions, honoraires, revenus variables' },
-  { id: 'inc_unemployment', label: 'France Travail', flow: 'income', family: 'revenus', icon: 'FileText' },
-  { id: 'inc_pension', label: 'Pension ou retraite', flow: 'income', family: 'revenus', icon: 'Palmtree' },
-  { id: 'inc_family', label: 'Allocations familiales', flow: 'income', family: 'revenus', icon: 'Baby' },
-  { id: 'inc_apl', label: 'APL', flow: 'income', family: 'revenus', icon: 'HousePlus' },
-  { id: 'inc_activity_bonus', label: "Prime d'activité", flow: 'income', family: 'revenus', icon: 'Gift' },
-  { id: 'inc_rental', label: 'Revenus locatifs', flow: 'income', family: 'revenus', icon: 'Building2' },
-  { id: 'inc_refunds', label: 'Remboursements reçus', flow: 'income', family: 'revenus', icon: 'Undo2' },
+  { id: 'inc_salary', label: 'Salaire', aliases: ['paie', 'paye', 'virement employeur', 'traitement'], flow: 'income', family: 'revenus', icon: 'Wallet', recurring: true },
+  { id: 'inc_freelance', label: 'Activité indépendante', aliases: ['facture', 'honoraires', 'mission', 'auto-entrepreneur'], flow: 'income', family: 'revenus', icon: 'Terminal', hint: 'Missions, honoraires, revenus variables' },
+  { id: 'inc_unemployment', label: 'France Travail', aliases: ['chômage', 'pôle emploi', 'are', 'allocation chômage'], flow: 'income', family: 'revenus', icon: 'FileText' },
+  { id: 'inc_pension', label: 'Pension ou retraite', aliases: ['retraite', 'pension'], flow: 'income', family: 'revenus', icon: 'Palmtree' },
+  { id: 'inc_family', label: 'Allocations familiales', aliases: ['caf', 'allocation', 'aide'], flow: 'income', family: 'revenus', icon: 'Baby' },
+  { id: 'inc_apl', label: 'APL', aliases: ['aide au logement', 'caf', 'allocation logement'], flow: 'income', family: 'revenus', icon: 'HousePlus' },
+  { id: 'inc_activity_bonus', label: "Prime d'activité", aliases: ['prime', 'caf'], flow: 'income', family: 'revenus', icon: 'Gift' },
+  { id: 'inc_rental', label: 'Revenus locatifs', aliases: ['loyer reçu', 'location'], flow: 'income', family: 'revenus', icon: 'Building2' },
+  { id: 'inc_refunds', label: 'Remboursements reçus', aliases: ['mutuelle', 'sécu', 'remboursement', 'ameli'], flow: 'income', family: 'revenus', icon: 'Undo2' },
   { id: 'inc_savings_out', label: "Sortie d'épargne", flow: 'income', family: 'revenus', icon: 'ArrowDownFromLine', hint: "À n'utiliser que si vous puisez dans votre épargne" },
-  { id: 'inc_other', label: 'Autres revenus', flow: 'income', family: 'revenus', icon: 'Plus' },
+  { id: 'inc_other', label: 'Autres revenus', aliases: ['cadeau', 'vente', 'divers'], flow: 'income', family: 'revenus', icon: 'Plus' },
 
   /* ------------------------------- Logement ------------------------------ */
   { id: 'fix_housing', label: 'Loyer ou prêt immobilier', aliases: ['loyer', 'crédit', 'hypothèque', 'mensualité'], flow: 'charge', family: 'logement', icon: 'House', recurring: true },
