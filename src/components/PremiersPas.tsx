@@ -17,13 +17,14 @@ import { completude, premiersPas } from '../domain/progression'
  * Une fois les quatre faits, elle disparaît définitivement : elle n'a plus
  * rien à dire, et l'accueil retrouve sa pleine hauteur.
  */
-export function PremiersPas() {
+export function PremiersPas({ onOperation }: { onOperation?: () => void } = {}) {
   const budgets = useApp((s) => s.budgets)
   const goals = useApp((s) => s.goals)
   const profile = useApp((s) => s.profile)
+  const pockets = useApp((s) => s.pockets)
   const activeMonth = useApp((s) => s.activeMonth)
 
-  const etat = { budgets, goals, profile, activeMonth }
+  const etat = { budgets, goals, profile, activeMonth, pockets }
   const pas = premiersPas(etat)
   const part = completude(etat)
 
@@ -60,6 +61,35 @@ export function PremiersPas() {
       <ul className="flex flex-col p-2">
         {pas.map((p) => (
           <li key={p.id}>
+            {/*
+              Les deux premiers gestes ouvrent directement le panneau de
+              saisie : renvoyer vers un écran, c'est demander à l'utilisateur
+              de retrouver tout seul le bouton qu'on vient de lui désigner.
+            */}
+            {onOperation && (p.id === 'revenus' || p.id === 'charges') && !p.fait ? (
+              <button
+                type="button"
+                onClick={onOperation}
+                className="flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left transition hover:bg-surface-2"
+              >
+                <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-surface-2 text-ink-soft">
+                  <Icon name={p.icon} size={16} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[0.88rem] font-semibold leading-tight text-ink">{p.label}</span>
+                  <span className="block text-[0.75rem] leading-snug text-ink-muted">{p.hint}</span>
+                </span>
+                {p.id === prochain?.id && (
+                  <motion.span
+                    className="shrink-0 text-brand"
+                    animate={{ x: [0, 3, 0] }}
+                    transition={{ duration: 1.3, repeat: Infinity, ease: 'easeInOut' }}
+                  >
+                    <Icon name="ArrowRight" size={17} />
+                  </motion.span>
+                )}
+              </button>
+            ) : (
             <Link
               to={p.to}
               className={clsx(
@@ -96,6 +126,7 @@ export function PremiersPas() {
                 </motion.span>
               )}
             </Link>
+            )}
           </li>
         ))}
       </ul>

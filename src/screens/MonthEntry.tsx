@@ -442,19 +442,28 @@ export function MonthEntry() {
                           const auto = category.id === 'inc_carryover'
                           const payable = category.flow === 'charge' || category.flow === 'debt' || category.flow === 'saving'
                           return (
-                          <li key={rowKey} className="py-1.5">
-                          <div className="flex items-center gap-2 sm:gap-3">
-                            <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-surface-2 text-ink-soft">
-                              <Icon name={category.icon} size={15} />
+                          <li key={rowKey} className="border-b border-line/60 py-2.5 last:border-0">
+                          {/*
+                            Grille à trois colonnes, et non une rangée souple.
+                            Le montant tombe toujours au même endroit, quelle
+                            que soit la longueur du libellé — c'est ce qui
+                            permet de lire une colonne de chiffres plutôt
+                            qu'une suite de lignes désalignées. Le libellé,
+                            lui, passe à la ligne au lieu d'être tronqué :
+                            « Loyer / crédit immo… » ne dit rien.
+                          */}
+                          <div className="grid grid-cols-[1.75rem_minmax(0,1fr)_6rem] items-start gap-x-2.5 gap-y-1.5">
+                            <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg bg-surface-2 text-ink-soft">
+                              <Icon name={category.icon} size={14} />
                             </span>
-                            <span className="min-w-0 flex-1">
+
+                            <span className="min-w-0">
                               {/*
                                 Quand une catégorie porte plusieurs lignes,
                                 l'intitulé est le seul moyen de les distinguer :
-                                il se modifie directement ici, sans ouvrir de
-                                volet. Une ligne unique garde son simple nom de
-                                catégorie, non modifiable, pour ne pas alourdir
-                                le cas courant.
+                                il se modifie directement ici. Une ligne unique
+                                garde son simple nom, pour ne pas alourdir le
+                                cas courant.
                               */}
                               {line && catLines.length > 1 && !locked ? (
                                 <input
@@ -464,26 +473,56 @@ export function MonthEntry() {
                                   onChange={(event) =>
                                     setLineDetails(month, rowKey, { label: event.target.value || undefined })
                                   }
-                                  className="w-full truncate rounded-md border border-transparent bg-transparent text-[0.88rem] font-medium text-ink outline-none transition hover:border-line focus:border-brand"
+                                  className="w-full rounded-md border border-transparent bg-transparent text-[0.88rem] font-medium leading-snug text-ink outline-none transition hover:border-line focus:border-brand"
                                 />
                               ) : (
-                                <label htmlFor={`in-${rowKey}`} className="block truncate text-[0.88rem] font-medium text-ink">
+                                <label
+                                  htmlFor={`in-${rowKey}`}
+                                  className="block text-[0.88rem] font-medium leading-snug text-ink"
+                                >
                                   {line?.label ?? category.label}
                                 </label>
                               )}
+
                               {linked ? (
-                                <span className="tabular block truncate text-[0.72rem] text-amber-deep">
+                                <span className="tabular mt-0.5 block text-[0.72rem] leading-snug text-amber-deep">
                                   → « {linked.goal.label} » · {euro(linked.balance)} / {euro(linked.goal.targetAmount)}
                                 </span>
                               ) : line?.label ? (
-                                <span className="block truncate text-[0.7rem] text-ink-muted">{category.label}</span>
+                                <span className="mt-0.5 block text-[0.72rem] leading-snug text-ink-muted">
+                                  {category.label}
+                                </span>
                               ) : (
                                 category.hint && (
-                                  <span className="block truncate text-[0.72rem] text-ink-muted">{category.hint}</span>
+                                  <span className="mt-0.5 block text-[0.72rem] leading-snug text-ink-muted">
+                                    {category.hint}
+                                  </span>
                                 )
                               )}
+
+                              {/* Prévu de la ligne, en vue réelle : la
+                                  comparaison se lit sous le libellé, pas dans
+                                  une colonne de plus. */}
+                              {vue === 'reel' && line?.planned !== undefined && (
+                                <span className="tabular mt-0.5 block text-[0.72rem] leading-snug text-ink-muted">
+                                  Prévu {euro(line.planned)}
+                                  {line.amount !== line.planned && (
+                                    <span
+                                      className={clsx(
+                                        'ml-1 font-semibold',
+                                        favorable(category.flow, line.amount - line.planned)
+                                          ? 'text-mint-deep'
+                                          : 'text-berry-deep',
+                                      )}
+                                    >
+                                      {euroSigned(line.amount - line.planned)}
+                                    </span>
+                                  )}
+                                </span>
+                              )}
+
                               {((line?.tagIds?.length ?? 0) > 0 || line?.oneOff) && (
-                                <span className="mt-0.5 flex flex-wrap items-center gap-1">
+                                <span className="mt-1 flex flex-wrap items-center gap-1">
                                   {line?.oneOff && (
                                     <span className="chip bg-surface-3 px-1.5 py-0 text-[0.62rem] text-ink-soft">
                                       <Icon name="Zap" size={9} />
@@ -494,7 +533,10 @@ export function MonthEntry() {
                                     const tag = tags.find((t) => t.id === tagId)
                                     if (!tag) return null
                                     return (
-                                      <span key={tagId} className={clsx('chip px-1.5 py-0 text-[0.62rem]', TONE[tag.tone].bg, TONE[tag.tone].deep)}>
+                                      <span
+                                        key={tagId}
+                                        className={clsx('chip px-1.5 py-0 text-[0.62rem]', TONE[tag.tone].bg, TONE[tag.tone].deep)}
+                                      >
                                         {tag.label}
                                       </span>
                                     )
@@ -503,30 +545,9 @@ export function MonthEntry() {
                               )}
                             </span>
 
-                            {/* Le billet : matérialise le paiement effectif. */}
-                            {payable && line && line.amount > 0 && (
-                              <button
-                                type="button"
-                                disabled={locked}
-                                onClick={(event) => {
-                                  if (!line.paid) burst(event.currentTarget, ['mint'], 8)
-                                  setLineDetails(month, rowKey, { paid: !line.paid })
-                                }}
-                                aria-pressed={line.paid ?? false}
-                                aria-label={line.paid ? 'Payé — cliquer pour annuler' : 'Marquer comme payé'}
-                                title={line.paid ? 'Payé' : 'Marquer comme payé'}
-                                className={clsx(
-                                  'grid size-8 shrink-0 place-items-center rounded-lg border transition',
-                                  line.paid
-                                    ? 'border-mint/40 bg-mint-soft text-mint-deep'
-                                    : 'border-line text-ink-muted hover:text-ink',
-                                )}
-                              >
-                                <Icon name="Banknote" size={15} />
-                              </button>
-                            )}
-
-                            <span className="relative shrink-0">
+                            {/* Colonne du montant : largeur fixe, toujours
+                                alignée d'une ligne à l'autre. */}
+                            <span className="relative">
                               <input
                                 id={`in-${rowKey}`}
                                 type="number"
@@ -534,18 +555,9 @@ export function MonthEntry() {
                                 min={0}
                                 step={1}
                                 disabled={locked || auto}
-                                /*
-                                  Le même champ sert aux deux vues, mais
-                                  n'écrit pas au même endroit : la prévision en
-                                  vue « prévu », le montant réel en vue
-                                  « réel ». C'est ce qui permet de comparer les
-                                  deux ensuite.
-                                */
                                 value={(vue === 'prevu' ? line?.planned : line?.amount) || ''}
                                 placeholder={
-                                  vue === 'reel' && line?.planned !== undefined
-                                    ? String(line.planned)
-                                    : '0'
+                                  vue === 'reel' && line?.planned !== undefined ? String(line.planned) : '0'
                                 }
                                 onChange={(event) => {
                                   const valeur = Math.max(0, Number(event.target.value))
@@ -553,43 +565,75 @@ export function MonthEntry() {
                                   else setLine(month, category.id, valeur, line?.key)
                                 }}
                                 className={clsx(
-                                  'tabular w-24 rounded-xl border bg-surface px-3 py-2 pr-7 text-right text-[0.9rem] text-ink outline-none transition sm:w-28',
+                                  'tabular w-full rounded-xl border bg-surface py-2 pl-2 pr-6 text-right text-[0.9rem] text-ink outline-none transition',
                                   'disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-ink-muted',
-                                  (line?.amount ?? 0) > 0 ? 'border-line-strong' : 'border-line',
+                                  (vue === 'prevu' ? (line?.planned ?? 0) : (line?.amount ?? 0)) > 0
+                                    ? 'border-line-strong'
+                                    : 'border-line',
                                   'focus:border-brand',
                                 )}
                               />
-                              <span className="pointer-events-none absolute inset-y-0 right-3 grid place-items-center text-[0.85rem] text-ink-muted">
+                              <span className="pointer-events-none absolute inset-y-0 right-2 grid place-items-center text-[0.8rem] text-ink-muted">
                                 €
                               </span>
                             </span>
+
+                            {/*
+                              Les actions passent sous la ligne, à droite, en
+                              icônes nues. Elles occupaient trois carrés bordés
+                              dans la rangée principale : près de la moitié de
+                              la largeur d'un téléphone, prise à ce qu'on vient
+                              lire.
+                            */}
                             {line && !auto && (
-                              <button
-                                type="button"
-                                onClick={() => setDetailFor(detailOpen ? null : rowKey)}
-                                aria-expanded={detailOpen}
-                                aria-label={`Détails de ${line.label ?? category.label}`}
-                                className={clsx(
-                                  'grid size-8 shrink-0 place-items-center rounded-lg border transition',
-                                  detailOpen || (line.tagIds?.length ?? 0) > 0 || line.oneOff
-                                    ? 'border-brand/40 bg-brand-soft text-brand-deep'
-                                    : 'border-line text-ink-muted hover:text-ink',
+                              <span className="col-start-2 col-end-4 -mt-0.5 flex items-center justify-end gap-1">
+                                {payable && line.amount > 0 && (
+                                  <button
+                                    type="button"
+                                    disabled={locked}
+                                    onClick={(event) => {
+                                      if (!line.paid) burst(event.currentTarget, ['mint'], 8)
+                                      setLineDetails(month, rowKey, { paid: !line.paid })
+                                    }}
+                                    aria-pressed={line.paid ?? false}
+                                    aria-label={line.paid ? 'Payé — toucher pour annuler' : 'Marquer comme payé'}
+                                    className={clsx(
+                                      'flex h-7 items-center gap-1 rounded-full px-2 text-[0.7rem] font-semibold transition',
+                                      line.paid
+                                        ? 'bg-mint-soft text-mint-deep'
+                                        : 'text-ink-muted hover:bg-surface-2 hover:text-ink',
+                                    )}
+                                  >
+                                    <Icon name={line.paid ? 'Check' : 'Banknote'} size={12} />
+                                    {line.paid ? 'Payé' : 'À payer'}
+                                  </button>
                                 )}
-                              >
-                                <Icon name="Tag" size={14} />
-                              </button>
-                            )}
-                            {/* La croix retire la ligne du mois. */}
-                            {line && !auto && !locked && (
-                              <button
-                                type="button"
-                                onClick={() => removeLine(month, rowKey)}
-                                aria-label={`Retirer ${line.label ?? category.label}`}
-                                title="Retirer cette ligne"
-                                className="grid size-8 shrink-0 place-items-center rounded-lg text-ink-muted transition hover:bg-berry-soft hover:text-berry-deep"
-                              >
-                                <Icon name="X" size={14} />
-                              </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setDetailFor(detailOpen ? null : rowKey)}
+                                  aria-expanded={detailOpen}
+                                  aria-label={`Détails de ${line.label ?? category.label}`}
+                                  className={clsx(
+                                    'grid size-7 place-items-center rounded-full transition',
+                                    detailOpen || (line.tagIds?.length ?? 0) > 0 || line.oneOff
+                                      ? 'bg-brand-soft text-brand-deep'
+                                      : 'text-ink-muted hover:bg-surface-2 hover:text-ink',
+                                  )}
+                                >
+                                  <Icon name="Tag" size={13} />
+                                </button>
+                                {!locked && (
+                                  <button
+                                    type="button"
+                                    onClick={() => removeLine(month, rowKey)}
+                                    aria-label={`Retirer ${line.label ?? category.label}`}
+                                    title="Retirer cette ligne"
+                                    className="grid size-7 place-items-center rounded-full text-ink-muted transition hover:bg-berry-soft hover:text-berry-deep"
+                                  >
+                                    <Icon name="X" size={13} />
+                                  </button>
+                                )}
+                              </span>
                             )}
                           </div>
 
@@ -638,19 +682,25 @@ export function MonthEntry() {
                           </li>
                           )
                         })}
-                            {/* Sous un grand titre déjà servi : le « + » qui
-                                ajoute une deuxième, troisième… ligne. */}
+                            {/*
+                              Le « + » qui ajoute une deuxième ligne sous un
+                              poste — un deuxième loyer, un deuxième crédit.
+                              Il reste discret et ne s'affiche que sous une
+                              catégorie déjà servie : répété en pleine largeur
+                              sous chacune, il doublait la hauteur de la liste
+                              pour un geste rare.
+                            */}
                             {!locked && catLines.length > 0 && category.id !== 'inc_carryover' && (
-                              <li className="pb-1.5">
+                              <li className="-mt-1 pb-1.5 pl-[2.25rem]">
                                 <button
                                   type="button"
                                   onClick={() => addExtraLine(month, category.id)}
-                                  aria-label={`Ajouter une ligne sous ${category.label}`}
-                                  title={`Ajouter une ligne sous ${category.label}`}
-                                  className="ml-10 flex items-center gap-1.5 rounded-lg border border-dashed border-line px-2.5 py-1 text-[0.72rem] font-medium text-ink-muted transition hover:border-brand hover:bg-brand-soft hover:text-brand-deep sm:ml-11"
+                                  aria-label={`Ajouter une deuxième ligne sous ${category.label}`}
+                                  title={`Ajouter une deuxième ligne sous ${category.label}`}
+                                  className="flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[0.7rem] font-medium text-ink-muted transition hover:bg-surface-2 hover:text-brand-deep"
                                 >
-                                  <Icon name="Plus" size={12} />
-                                  Ajouter une ligne
+                                  <Icon name="Plus" size={11} />
+                                  Une autre ligne
                                 </button>
                               </li>
                             )}

@@ -6,7 +6,8 @@
  * contraire. Le fichier ne dépend pas de React : il se teste seul, comme le
  * reste de `domain/`.
  */
-import type { Goal, MonthBudget, MonthKey, Profile } from './types'
+import type { Goal, MonthBudget, MonthKey, Profile, SavingsPocket } from './types'
+import { CATEGORY_BY_ID } from './categories'
 
 /** Sections de l'application susceptibles d'être masquées à l'arrivée. */
 export type SectionId = 'accueil' | 'mois' | 'projets' | 'annee' | 'profil' | 'quetes' | 'jardin'
@@ -18,6 +19,8 @@ export interface EtatCompte {
   activeMonth: MonthKey
   /** Préférence « Afficher de petits défis », de la sixième étape d'arrivée. */
   petitsDefis?: boolean
+  /** Projets d'épargne ouverts. */
+  pockets?: SavingsPocket[]
 }
 
 /** Un mois est « saisi » dès qu'il porte au moins un montant non nul. */
@@ -85,37 +88,51 @@ export interface PremierPas {
  * donner un cap, saisir, clôturer. Chacun est vérifié sur les données, pas
  * sur un clic.
  */
+/**
+ * Les quatre gestes qui font passer un compte neuf à un compte vivant.
+ *
+ * L'ordre n'est pas décoratif : c'est celui d'un budget. On déclare d'abord
+ * ce qui entre — sans revenu, aucun pourcentage, aucune répartition, aucun
+ * reste n'a de sens. On pose ensuite ce qui sort régulièrement. On se donne
+ * un cap. On arrête le mois.
+ *
+ * Chacun se vérifie sur les données, jamais sur un clic : une liste qui se
+ * coche parce qu'on a visité un écran finit par mentir.
+ */
 export function premiersPas(etat: EtatCompte): PremierPas[] {
   const budget = etat.budgets.find((b) => b.month === etat.activeMonth)
+  const lignesDe = (flow: string) =>
+    (budget?.lines ?? []).filter((l) => l.amount > 0 && CATEGORY_BY_ID[l.categoryId]?.flow === flow)
+
   return [
     {
-      id: 'profil',
-      label: 'Complétez votre profil',
-      hint: 'Votre prénom, pour que l’application vous parle.',
-      icon: 'UserPlus',
-      to: '/profil',
-      fait: etat.profile.displayName.trim().length > 0,
-    },
-    {
-      id: 'objectif',
-      label: 'Fixez un objectif',
-      hint: 'Il décide de la répartition conseillée de chaque euro.',
-      icon: 'Target',
-      to: '/projets',
-      fait: etat.goals.some((goal) => !goal.archived),
-    },
-    {
-      id: 'saisie',
-      label: 'Saisissez votre mois',
-      hint: 'Revenus et charges : c’est la matière de tout le reste.',
-      icon: 'PenLine',
+      id: 'revenus',
+      label: 'Déclarez ce qui rentre',
+      hint: 'Salaire, aides, revenus complémentaires. Tout part de là.',
+      icon: 'TrendingUp',
       to: '/mois',
-      fait: moisSaisi(budget),
+      fait: lignesDe('income').length > 0,
+    },
+    {
+      id: 'charges',
+      label: 'Posez vos charges',
+      hint: 'Loyer, énergie, assurances : ce qui tombe tous les mois.',
+      icon: 'CalendarDays',
+      to: '/mois',
+      fait: lignesDe('charge').length > 0,
+    },
+    {
+      id: 'projet',
+      label: 'Ouvrez un projet',
+      hint: 'Une réserve de sécurité, pour commencer.',
+      icon: 'Sprout',
+      to: '/projets',
+      fait: etat.pockets !== undefined && etat.pockets.length > 0,
     },
     {
       id: 'cloture',
       label: 'Clôturez votre premier mois',
-      hint: 'Le bilan arrive, et le jardin s’ouvre.',
+      hint: 'Le bilan arrive, et votre année s’ouvre.',
       icon: 'CalendarCheck',
       to: '/mois',
       fait: aClotureUnMois(etat.budgets),
