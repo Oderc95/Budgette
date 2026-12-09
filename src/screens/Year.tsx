@@ -182,7 +182,7 @@ export function Year() {
                       {item.recurrence === 'monthly' && (
                         <Icon name="Repeat" size={10} className={clsx('shrink-0', tone.deep)} aria-label="Chaque mois" />
                       )}
-                      <span className={clsx('min-w-0 flex-1 truncate text-[0.72rem] font-medium', tone.deep)}>
+                      <span className={clsx('min-w-0 flex-1 text-[0.72rem] font-medium leading-snug', tone.deep)}>
                         {item.label}
                       </span>
                       <span className={clsx('tabular shrink-0 text-[0.72rem] font-semibold', tone.deep)}>

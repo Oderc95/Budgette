@@ -217,7 +217,7 @@ export function Dashboard() {
                     <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-surface-2 text-ink-soft">
                       <Icon name={categorie?.icon ?? 'CalendarDays'} size={15} />
                     </span>
-                    <span className="min-w-0 flex-1 truncate text-[0.86rem] font-medium text-ink">{item.label}</span>
+                    <span className="min-w-0 flex-1 text-[0.86rem] font-medium leading-snug text-ink">{item.label}</span>
                     <span className="tabular shrink-0 text-[0.86rem] font-semibold text-ink">{euro(item.amount)}</span>
                     <span
                       className={clsx(
@@ -263,7 +263,7 @@ export function Dashboard() {
                       <span className={clsx('grid size-7 shrink-0 place-items-center rounded-lg', tone.bg, tone.deep)}>
                         <Icon name={projet.icon} size={13} />
                       </span>
-                      <span className="min-w-0 flex-1 truncate text-[0.86rem] font-medium text-ink">
+                      <span className="min-w-0 flex-1 text-[0.86rem] font-medium leading-snug text-ink">
                         {projet.label}
                       </span>
                       <span className="tabular shrink-0 text-[0.78rem] text-ink-soft">

@@ -375,8 +375,8 @@ export function MonthEntry() {
                         <Icon name={category?.icon ?? 'CalendarDays'} size={13} />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[0.85rem] font-medium text-ink">{item.label}</span>
-                        <span className="block truncate text-[0.7rem] text-ink-muted">
+                        <span className="block text-[0.85rem] font-medium leading-snug text-ink">{item.label}</span>
+                        <span className="block text-[0.7rem] leading-snug text-ink-muted">
                           {category?.label ?? 'Poste'} · {item.recurrence === 'monthly' ? 'chaque mois' : 'ponctuel'}
                         </span>
                       </span>
@@ -423,45 +423,52 @@ export function MonthEntry() {
               <button
                 type="button"
                 onClick={() => setOpenFlow(isOpen ? null : flow)}
-                className="flex w-full items-center gap-3 px-5 py-4 text-left"
+                className="grid w-full grid-cols-[2.5rem_minmax(0,1fr)_auto_1.0625rem] items-center gap-x-3 gap-y-1 px-5 py-4 text-left"
                 aria-expanded={isOpen}
               >
                 <span className={clsx('grid size-10 shrink-0 place-items-center rounded-xl', TONE[meta.tone].bg, TONE[meta.tone].text)}>
                   <Icon name={meta.icon} size={19} />
                 </span>
-                <span className="min-w-0 flex-1">
+                <span className="min-w-0">
                   <span className="block font-display text-[1.05rem] leading-tight text-ink">{meta.label}</span>
-                  <span className="block truncate text-[0.76rem] text-ink-muted">
-                    {vue === 'prevu'
-                      ? meta.hint
-                      : prevuParPoste[flow] > 0
-                        ? /* « Prévu : 1 500 € · À payer : 430 € », comme la
-                             maquette. Au-delà du prévu, le mot change : une
-                             sortie qui dépasse est un dépassement, un revenu
-                             qui dépasse est une bonne nouvelle. */
-                          `Prévu : ${euro(prevuParPoste[flow])} · ${
-                            prevuParPoste[flow] - total >= 0
-                              ? `${flow === 'income' ? 'À recevoir' : 'À payer'} : ${euro(prevuParPoste[flow] - total)}`
-                              : flow === 'income'
-                                ? `Reçu en plus : ${euro(total - prevuParPoste[flow])}`
-                                : `Dépassé de ${euro(total - prevuParPoste[flow])}`
-                          }`
-                        : `${filled} ligne(s) saisie(s)`}
-                  </span>
                 </span>
-                {vue === 'reel' && aPointerParPoste(flow) > 0 && (
-                  <span
-                    className="chip shrink-0 bg-amber-soft text-amber-deep"
-                    title="Des montants sont saisis sans dire s’ils ont été payés"
-                  >
-                    <Icon name="AlertCircle" size={12} />
-                    {aPointerParPoste(flow)} à pointer
-                  </span>
-                )}
                 <span className={clsx('tabular font-display text-xl', TONE[meta.tone].text)}>
                   {euro(vue === 'prevu' ? prevuParPoste[flow] : total)}
                 </span>
-                <Icon name={isOpen ? 'ChevronDown' : 'ChevronRight'} size={17} className="ml-1 text-ink-muted" />
+                <Icon name={isOpen ? 'ChevronDown' : 'ChevronRight'} size={17} className="text-ink-muted" />
+
+                {/*
+                  Le sous-titre descend sur sa propre rangée, sur toute la
+                  largeur. Coincé entre le titre et le montant, il n'avait la
+                  place que de la moitié de « Prévu : 991 € · À payer : 0 € »,
+                  et se faisait couper au milieu d'un chiffre.
+                */}
+                <span className="col-start-2 col-end-5 -mt-1 text-[0.76rem] leading-snug text-ink-muted">
+                  {vue === 'prevu'
+                    ? meta.hint
+                    : prevuParPoste[flow] > 0
+                      ? /* « Prévu : 1 500 € · À payer : 430 € », comme la
+                           maquette. Au-delà du prévu, le mot change : une
+                           sortie qui dépasse est un dépassement, un revenu
+                           qui dépasse est une bonne nouvelle. */
+                        `Prévu : ${euro(prevuParPoste[flow])} · ${
+                          prevuParPoste[flow] - total >= 0
+                            ? `${flow === 'income' ? 'À recevoir' : 'À payer'} : ${euro(prevuParPoste[flow] - total)}`
+                            : flow === 'income'
+                              ? `Reçu en plus : ${euro(total - prevuParPoste[flow])}`
+                              : `Dépassé de ${euro(total - prevuParPoste[flow])}`
+                        }`
+                      : `${filled} ligne(s) saisie(s)`}
+                </span>
+
+                {vue === 'reel' && aPointerParPoste(flow) > 0 && (
+                  <span className="col-start-2 col-end-5 flex">
+                    <span className="chip bg-amber-soft text-amber-deep">
+                      <Icon name="AlertCircle" size={12} />
+                      {aPointerParPoste(flow)} ligne{aPointerParPoste(flow) > 1 ? 's' : ''} à pointer
+                    </span>
+                  </span>
+                )}
               </button>
 
               <AnimatePresence initial={false}>

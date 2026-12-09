@@ -59,11 +59,18 @@ export function BudgetVsReal({ month, summary }: { month: MonthKey; summary: Mon
         {/* Les barres : une paire prévu / réel par flux */}
         <div className="min-w-0">
           <div className="grid items-center gap-4 sm:grid-cols-[minmax(0,1fr)_auto]">
-            <div className="flex items-end justify-between gap-1.5 sm:gap-3">
+            {/*
+              Six colonnes d'égale largeur plutôt qu'une rangée flexible : en
+              flex, la rangée refusait de descendre sous la largeur de son
+              contenu et débordait de 80 px à 360 px de large — la colonne
+              « Épargne » était purement et simplement coupée par la carte.
+              Une grille à fractions, elle, ne dépasse jamais son conteneur.
+            */}
+            <div className="grid grid-cols-6 items-end gap-1 sm:gap-3">
               {FLOW_ORDER.map((flow) => {
                 const meta = FLOW_META[flow]
                 return (
-                  <div key={flow} className="flex min-w-0 flex-1 flex-col items-center gap-1.5">
+                  <div key={flow} className="flex min-w-0 flex-col items-center gap-1.5">
                     <div className="flex items-end gap-1" style={{ height: HAUTEUR }}>
                       {[
                         { valeur: prevu[flow], classe: 'bg-mint/60', nom: 'Budget' },
@@ -79,10 +86,8 @@ export function BudgetVsReal({ month, summary }: { month: MonthKey; summary: Mon
                         />
                       ))}
                     </div>
-                    <span
-                      className="eyebrow w-full truncate text-center text-[0.56rem] sm:text-[0.62rem]"
-                      title={meta.label}
-                    >
+                    {/* Le nom du poste va à la ligne plutôt que d'être coupé. */}
+                    <span className="eyebrow w-full text-center text-[0.56rem] leading-tight tracking-normal sm:text-[0.62rem]">
                       {meta.short}
                     </span>
                   </div>
@@ -137,7 +142,7 @@ export function BudgetVsReal({ month, summary }: { month: MonthKey; summary: Mon
                     <td className="py-1.5 pr-2" title={meta.label}>
                       <span className="flex items-center gap-1.5 text-ink">
                         <Icon name={meta.icon} size={13} className={TONE[meta.tone].text} />
-                        <span className="truncate font-medium">{meta.short}</span>
+                        <span className="font-medium">{meta.short}</span>
                       </span>
                     </td>
                     <td className="tabular py-1.5 text-right text-ink-soft">{aBudget ? euro(prevu[flow]) : '—'}</td>

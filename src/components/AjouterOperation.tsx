@@ -288,7 +288,7 @@ export function AjouterOperation({
                         <Icon name={c.icon} size={16} />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[0.88rem] font-medium text-ink">{c.label}</span>
+                        <span className="block text-[0.88rem] font-medium leading-snug text-ink">{c.label}</span>
                         <span className="block truncate text-[0.72rem] text-ink-muted">
                           {FAMILY_META[c.family].label}
                         </span>

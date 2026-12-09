@@ -62,7 +62,7 @@ export function Toaster() {
                   {toast.title}
                 </span>
                 {toast.detail && (
-                  <span className="mt-0.5 block truncate text-[0.8rem] text-ink-soft">{toast.detail}</span>
+                  <span className="mt-0.5 block text-[0.8rem] leading-snug text-ink-soft">{toast.detail}</span>
                 )}
               </span>
 

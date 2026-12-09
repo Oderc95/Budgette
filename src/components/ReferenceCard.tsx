@@ -115,7 +115,7 @@ export function ReferenceCard({ month }: { month: MonthKey }) {
                     <Icon name={category.icon} size={14} />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[0.85rem] font-medium text-ink">{category.label}</span>
+                    <span className="block text-[0.85rem] font-medium leading-snug text-ink">{category.label}</span>
                     <span className="tabular block text-[0.72rem] text-ink-muted">
                       {euro(line.amount)} en {monthLabel(reference.month).split(' ')[0]}
                     </span>
