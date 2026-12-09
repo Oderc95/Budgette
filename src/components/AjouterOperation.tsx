@@ -28,21 +28,27 @@ import { useBoutonRetour } from '../lib/useBoutonRetour'
  * connaît pas par cœur le nom que l'application a choisi.
  */
 
-/** Les deux sens d'une opération, et ce qu'ils changent à l'écran. */
+/**
+ * Les deux sens d'une opération.
+ *
+ * Les rentrées viennent en premier, comme partout ailleurs : les revenus sont
+ * le premier des six postes du mois, la première carte de l'accueil, la
+ * première question du prévisionnel. Un budget commence par ce qui entre.
+ */
 const SENS = [
-  {
-    id: 'depense' as const,
-    label: 'Dépense',
-    icon: 'ArrowDownFromLine',
-    verbe: 'Dépensé',
-    tone: 'berry' as const,
-  },
   {
     id: 'rentree' as const,
     label: 'Rentrée d’argent',
     icon: 'TrendingUp',
     verbe: 'Reçu',
     tone: 'mint' as const,
+  },
+  {
+    id: 'depense' as const,
+    label: 'Dépense',
+    icon: 'ArrowDownFromLine',
+    verbe: 'Dépensé',
+    tone: 'berry' as const,
   },
 ]
 export function AjouterOperation({
@@ -53,8 +59,18 @@ export function AjouterOperation({
   onClose: () => void
 }) {
   const addOperation = useApp((s) => s.addOperation)
+  const budgets = useApp((s) => s.budgets)
 
-  const [sens, setSens] = useState<'depense' | 'rentree'>('depense')
+  /*
+   * Sens proposé d'emblée. Tant qu'aucun revenu n'est saisi pour le mois,
+   * c'est la rentrée : un mois sans revenu n'a pas de quoi financer une
+   * dépense, et c'est le premier geste à faire. Une fois le revenu posé, la
+   * dépense redevient le geste courant.
+   */
+  const aDesRevenus = (budgets.find((b) => b.month === month)?.lines ?? []).some(
+    (l) => CATEGORY_BY_ID[l.categoryId]?.flow === 'income' && l.amount > 0,
+  )
+  const [sens, setSens] = useState<'depense' | 'rentree'>(aDesRevenus ? 'depense' : 'rentree')
   const [recherche, setRecherche] = useState('')
   const [choisie, setChoisie] = useState<string | null>(null)
   const [montant, setMontant] = useState('')

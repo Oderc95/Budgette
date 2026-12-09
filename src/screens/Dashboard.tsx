@@ -122,7 +122,7 @@ export function Dashboard() {
         </div>
       </header>
 
-      <PremiersPas />
+      <PremiersPas onOperation={summary.closed ? undefined : () => setOperation(true)} />
 
       {/*
         Les deux chiffres, et leur hiérarchie. Le disponible à ce jour est le
