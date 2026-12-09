@@ -242,20 +242,35 @@ export function pocketCategoryId(pocketId: string): string {
 }
 
 /**
- * Solde d'une poche : le solde de départ plus toutes les lignes d'épargne
- * saisies dans les mois. Il n'existe pas de registre séparé de versements —
- * ce que vous mettez de côté dans « Mon mois » EST le versement.
+ * Somme algébrique des mouvements d'un projet : les ajouts comptent en plus,
+ * les utilisations en moins.
+ */
+export function movementsBalance(pocket: SavingsPocket): number {
+  return (pocket.movements ?? []).reduce(
+    (sum, m) => sum + (m.kind === 'ajout' ? m.amount : -m.amount),
+    0,
+  )
+}
+
+/**
+ * Solde d'un projet : son solde de départ, plus les lignes d'épargne saisies
+ * dans les mois, plus les mouvements enregistrés depuis l'écran Projets.
+ *
+ * Les deux sources ne se concurrencent pas, elles se complètent : le mois dit
+ * ce qui a été mis de côté dans le budget, le mouvement dit ce qui a été
+ * ajouté ou repris en dehors. Un seul total les additionne.
  */
 export function pocketBalance(pocket: SavingsPocket, budgets: MonthBudget[]): number {
   const categoryId = pocketCategoryId(pocket.id)
-  return budgets.reduce(
+  const depuisLesMois = budgets.reduce(
     (sum, budget) =>
       sum +
       budget.lines
         .filter((line) => line.categoryId === categoryId)
         .reduce((s, line) => s + line.amount, 0),
-    pocket.openingBalance,
+    0,
   )
+  return pocket.openingBalance + depuisLesMois + movementsBalance(pocket)
 }
 
 /** Versement d'un mois donné dans une poche. */

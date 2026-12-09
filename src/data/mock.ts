@@ -240,7 +240,9 @@ export const MOCK_BUDGETS: MonthBudget[] = MONTHS.map(({ month, closed, mood, ro
 export const MOCK_POCKETS: SavingsPocket[] = [
   {
     id: 'pocket_emergency',
-    label: "Fonds d'urgence",
+    label: 'Réserve de sécurité',
+    // La réserve passe avant les autres projets, et le dit à l'écran.
+    priority: true,
     icon: 'Umbrella',
     tone: 'mint',
     target: 3800,
@@ -253,15 +255,23 @@ export const MOCK_POCKETS: SavingsPocket[] = [
     tone: 'indigo',
     target: 12000,
     openingBalance: 0,
+    deadline: '2029-06',
   },
   {
     // Poche ouverte mais jamais alimentée : l'interface doit savoir le montrer.
     id: 'pocket_travel',
-    label: 'Épargne voyages',
+    label: 'Vacances',
     icon: 'Plane',
     tone: 'orchid',
     target: 900,
     openingBalance: 0,
+    deadline: '2027-06',
+    // Un ajout hors budget mensuel, et une reprise : le détail du projet doit
+    // savoir afficher les deux sens.
+    movements: [
+      { id: 'mv_1', date: '2026-05-18T10:00:00.000Z', amount: 150, kind: 'ajout', note: 'Remboursement mutuelle' },
+      { id: 'mv_2', date: '2026-07-02T09:30:00.000Z', amount: 60, kind: 'utilisation', note: 'Acompte camping' },
+    ],
   },
 ]
 

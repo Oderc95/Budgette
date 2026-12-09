@@ -32,6 +32,7 @@ import { pocketCategoryId } from '../domain/budget'
 import { CATEGORY_BY_ID } from '../domain/categories'
 import { addMonths, monthKey } from '../lib/format'
 import { levelFromXp } from '../domain/gamification'
+import { newId } from '../lib/id'
 
 /** Ce qu'une clôture a produit, le temps d'une cérémonie. */
 export interface Bilan {
@@ -93,6 +94,13 @@ interface AppState {
   /** Charges, dettes et versements définis à l'avance au calendrier. */
   planned: PlannedItem[]
   /**
+   * Préférence « Afficher de petits défis », posée à la sixième étape du
+   * questionnaire d'arrivée. Quand elle est éteinte, les quêtes et le jardin
+   * disparaissent de la navigation : le cahier des charges ne les prévoit
+   * pas, ils restent une option pour qui les veut.
+   */
+  petitsDefis: boolean
+  /**
    * Instantané de la dernière clôture, consommé par la cérémonie de bilan.
    * `null` le reste du temps : l'écran ne s'ouvre que juste après le geste.
    */
@@ -116,6 +124,7 @@ interface AppState {
   reopenMonth: (month: MonthKey) => void
   /** Referme la cérémonie de bilan. */
   clearBilan: () => void
+  setPetitsDefis: (actif: boolean) => void
   /**
    * Recalcule les quêtes depuis les données et crédite celles qui viennent
    * d'être réussies. Rejouable sans effet de bord : le registre des quêtes
@@ -127,6 +136,13 @@ interface AppState {
   removeGoal: (goalId: string) => void
   contributeToPocket: (pocketId: string, month: MonthKey, amount: number) => void
   addPocket: (pocket: SavingsPocket) => void
+  /** Ajoute une somme à un projet, ou enregistre une utilisation. */
+  moveOnProject: (
+    pocketId: string,
+    movement: { amount: number; kind: 'ajout' | 'utilisation'; note?: string },
+  ) => void
+  /** Retire un projet. La réserve de sécurité ne se supprime pas. */
+  removeProject: (pocketId: string) => void
   addTag: (tag: Tag) => void
   setLineDetails: (
     month: MonthKey,
@@ -173,6 +189,7 @@ const initial = () => ({
   friends: MOCK_FRIENDS,
   groups: MOCK_GROUPS,
   planned: MOCK_PLANNED,
+  petitsDefis: true,
   bilan: null as Bilan | null,
 })
 
@@ -464,6 +481,8 @@ export const useApp = create<AppState>()(
 
       clearBilan: () => set({ bilan: null }),
 
+      setPetitsDefis: (petitsDefis) => set({ petitsDefis }),
+
       reopenMonth: (month) =>
         set((state) => ({
           budgets: state.budgets.map((b) =>
@@ -590,6 +609,44 @@ export const useApp = create<AppState>()(
       removeGoal: (goalId) => set((state) => ({ goals: state.goals.filter((g) => g.id !== goalId) })),
 
       addPocket: (pocket) => set((state) => ({ pockets: [...state.pockets, pocket] })),
+
+      moveOnProject: (pocketId, movement) => {
+        const projet = get().pockets.find((p) => p.id === pocketId)
+        if (!projet || movement.amount <= 0) return
+        set((state) => ({
+          pockets: state.pockets.map((p) =>
+            p.id === pocketId
+              ? {
+                  ...p,
+                  movements: [
+                    ...(p.movements ?? []),
+                    { id: newId('mv'), date: new Date().toISOString(), ...movement },
+                  ],
+                }
+              : p,
+          ),
+        }))
+        get().pushToast(
+          movement.kind === 'ajout'
+            ? {
+                title: 'Somme ajoutée',
+                detail: `${movement.amount} € sur « ${projet.label} »`,
+                tone: 'mint',
+                icon: 'PiggyBank',
+              }
+            : {
+                title: 'Utilisation enregistrée',
+                detail: `${movement.amount} € repris sur « ${projet.label} »`,
+                tone: 'amber',
+                icon: 'ArrowDownFromLine',
+              },
+        )
+      },
+
+      removeProject: (pocketId) =>
+        set((state) => ({
+          pockets: state.pockets.filter((p) => p.id !== pocketId || Boolean(p.priority)),
+        })),
 
       // Verser dans une poche, c'est écrire la ligne d'épargne du mois :
       // l'écran Objectifs et l'écran de saisie regardent le même chiffre.

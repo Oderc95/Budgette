@@ -147,19 +147,44 @@ export interface MonthBudget {
   note?: string
 }
 
-/** Poche d'épargne (fonds d'urgence, vacances, retraite…). */
+/**
+ * Mouvement sur un projet : un ajout, ou une utilisation de la somme mise de
+ * côté. Le cahier des charges demande les deux, et que le détail du projet
+ * « retrouve les ajouts et les utilisations ».
+ */
+export interface ProjectMovement {
+  id: string
+  /** Date ISO du mouvement. */
+  date: string
+  /** Toujours positif : c'est `kind` qui donne le sens. */
+  amount: number
+  kind: 'ajout' | 'utilisation'
+  note?: string
+}
+
+/**
+ * Un projet : la destination d'une somme mise de côté. Réserve de sécurité,
+ * vacances, nouvel ordinateur.
+ */
 export interface SavingsPocket {
   id: string
   label: string
   icon: string
   tone: Tone
-  /** Montant visé ; `null` pour une poche sans plafond (retraite). */
+  /** Montant visé ; `null` pour un projet sans plafond (retraite). */
   target: number | null
   /**
    * Solde de départ, avant le premier mois suivi dans l'app. Les versements
-   * suivants sont les lignes d'épargne des mois : une seule source de vérité.
+   * suivants viennent des lignes d'épargne des mois et des mouvements
+   * enregistrés ici : une seule addition, pas deux registres concurrents.
    */
   openingBalance: number
+  /** Échéance visée, « lorsqu'une date cible est utile ». */
+  deadline?: MonthKey
+  /** La réserve de sécurité passe avant les autres, et le dit. */
+  priority?: boolean
+  /** Ajouts et utilisations enregistrés depuis l'écran Projets. */
+  movements?: ProjectMovement[]
 }
 
 /** Familles d'objectifs proposées à l'onboarding. */
