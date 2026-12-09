@@ -113,6 +113,8 @@ interface AppState {
   signOut: () => void
   completeOnboarding: (input: { strategyId: string; goal: Goal | null; displayName?: string }) => void
   setDisplayName: (displayName: string) => void
+  /** Emblème du profil. `undefined` revient à l'initiale du prénom. */
+  setAvatar: (avatar: string | undefined) => void
   /** Enregistre les réponses du questionnaire d'arrivée en six étapes. */
   completeSetup: (input: { displayName: string; setup: Setup }) => void
   setTheme: (theme: ThemeChoice) => void
@@ -308,6 +310,8 @@ export const useApp = create<AppState>()(
             setup,
           },
         })),
+
+      setAvatar: (avatar) => set((state) => ({ profile: { ...state.profile, avatar } })),
 
       setDisplayName: (displayName) =>
         set((state) => ({ profile: { ...state.profile, displayName: displayName.trim() } })),
