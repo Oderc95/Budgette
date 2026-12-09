@@ -4,7 +4,7 @@ import clsx from 'clsx'
 import { useApp } from '../store/useApp'
 import { EcartAnnuel } from '../components/EcartAnnuel'
 import { RepartitionAnnuelle } from '../components/RepartitionAnnuelle'
-import { CATEGORIES, CATEGORY_BY_ID, FLOW_META } from '../domain/categories'
+import { CATEGORIES, CATEGORY_BY_ID, FAMILY_META, FAMILY_ORDER, FLOW_META } from '../domain/categories'
 import { summarize } from '../domain/budget'
 import type { MonthKey, PlannedItem } from '../domain/types'
 import { Button, Card } from '../components/ui/primitives'
@@ -331,11 +331,25 @@ function PlanDialog({ month, onClose }: { month: MonthKey; onClose: () => void }
             onChange={(event) => setCategoryId(event.target.value)}
             className="mt-1.5 w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-[0.9rem] text-ink outline-none focus:border-brand"
           >
-            {PLANIFIABLES.map((category) => (
-              <option key={category.id} value={category.id}>
-                {FLOW_META[category.flow].short} — {category.label}
-              </option>
-            ))}
+            {/*
+              Les postes sont groupés par famille. Une liste de cent vingt
+              entrées à plat ne se parcourt pas : on la fait défiler sans
+              jamais retrouver ce qu'on cherche. Le navigateur affiche les
+              groupes avec leur titre, et le défilement reprend un sens.
+            */}
+            {FAMILY_ORDER.map((famille) => {
+              const postes = PLANIFIABLES.filter((c) => c.family === famille)
+              if (postes.length === 0) return null
+              return (
+                <optgroup key={famille} label={FAMILY_META[famille].label}>
+                  {postes.map((category) => (
+                    <option key={category.id} value={category.id}>
+                      {category.label} · {FLOW_META[category.flow].short}
+                    </option>
+                  ))}
+                </optgroup>
+              )
+            })}
           </select>
         </label>
 

@@ -39,6 +39,7 @@ export function ProfileScreen() {
   const petitsDefis = useApp((s) => s.petitsDefis)
   const setPetitsDefis = useApp((s) => s.setPetitsDefis)
   const budgets = useApp((s) => s.budgets)
+  const pockets = useApp((s) => s.pockets)
   const setup = profile.setup
 
   /*
@@ -65,7 +66,7 @@ export function ProfileScreen() {
 
   const strategy = STRATEGY_BY_ID[strategyId]
 
-  const etat = { budgets, goals, profile, activeMonth }
+  const etat = { budgets, goals, profile, activeMonth, pockets }
   const part = completude(etat)
   const restant = premiersPas(etat).filter((p) => !p.fait)
 

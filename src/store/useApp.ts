@@ -158,7 +158,7 @@ interface AppState {
   removeGoal: (goalId: string) => void
   contributeToPocket: (pocketId: string, month: MonthKey, amount: number) => void
   addPocket: (pocket: SavingsPocket) => void
-  /** Ajoute une somme à un projet, ou enregistre une utilisation. */
+  /** Ajoute une somme à un projet, ou en retire une. */
   moveOnProject: (
     pocketId: string,
     movement: { amount: number; kind: 'ajout' | 'utilisation'; note?: string },
@@ -711,7 +711,7 @@ export const useApp = create<AppState>()(
                 icon: 'PiggyBank',
               }
             : {
-                title: 'Utilisation enregistrée',
+                title: 'Retrait enregistré',
                 detail: `${movement.amount} € repris sur « ${projet.label} »`,
                 tone: 'amber',
                 icon: 'ArrowDownFromLine',
