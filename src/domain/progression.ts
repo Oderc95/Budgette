@@ -9,13 +9,15 @@
 import type { Goal, MonthBudget, MonthKey, Profile } from './types'
 
 /** Sections de l'application susceptibles d'être masquées à l'arrivée. */
-export type SectionId = 'accueil' | 'mois' | 'objectifs' | 'quetes' | 'annee' | 'jardin' | 'profil'
+export type SectionId = 'accueil' | 'mois' | 'projets' | 'annee' | 'profil' | 'quetes' | 'jardin'
 
 export interface EtatCompte {
   budgets: MonthBudget[]
   goals: Goal[]
   profile: Profile
   activeMonth: MonthKey
+  /** Préférence « Afficher de petits défis », de la sixième étape d'arrivée. */
+  petitsDefis?: boolean
 }
 
 /** Un mois est « saisi » dès qu'il porte au moins un montant non nul. */
@@ -41,11 +43,17 @@ export function aClotureUnMois(budgets: MonthBudget[]): boolean {
  * n'afficheraient qu'un décor vide.
  */
 export function sectionsOuvertes(etat: EtatCompte): Set<SectionId> {
-  const ouvertes = new Set<SectionId>(['accueil', 'mois', 'objectifs', 'profil'])
-  if (aSaisiUnMois(etat.budgets)) ouvertes.add('quetes')
-  if (aClotureUnMois(etat.budgets)) {
-    ouvertes.add('annee')
-    ouvertes.add('jardin')
+  const ouvertes = new Set<SectionId>(['accueil', 'mois', 'projets', 'profil'])
+  if (aClotureUnMois(etat.budgets)) ouvertes.add('annee')
+  /*
+   * Quêtes et jardin ne figurent pas au cahier des charges : la progression
+   * y tient en « encouragements » et en un interrupteur « Afficher de petits
+   * défis ». Ils restent accessibles pour qui les active, mais ne font plus
+   * partie des destinations par défaut.
+   */
+  if (etat.petitsDefis) {
+    if (aSaisiUnMois(etat.budgets)) ouvertes.add('quetes')
+    if (aClotureUnMois(etat.budgets)) ouvertes.add('jardin')
   }
   return ouvertes
 }
@@ -93,7 +101,7 @@ export function premiersPas(etat: EtatCompte): PremierPas[] {
       label: 'Fixez un objectif',
       hint: 'Il décide de la répartition conseillée de chaque euro.',
       icon: 'Target',
-      to: '/objectifs',
+      to: '/projets',
       fait: etat.goals.some((goal) => !goal.archived),
     },
     {

@@ -9,6 +9,7 @@ import type {
   Tag,
   UnlockedBadge,
 } from '../domain/types'
+import { CATEGORY_BY_ID } from '../domain/categories'
 
 /**
  * Jeu de démonstration — entièrement fictif.
@@ -191,14 +192,68 @@ const LINE_DETAILS: Record<string, Record<string, { tagIds?: string[]; oneOff?: 
   },
 }
 
-export const MOCK_BUDGETS: MonthBudget[] = MONTHS.map(({ month, closed, mood, rows }) => ({
+/**
+ * Montant prévu d'une ligne de démonstration.
+ *
+ * Le jeu de données ne portait que des montants réels : la vue « Budget
+ * prévu » s'ouvrait donc vide, et la comparaison prévu / réel n'avait rien à
+ * comparer. La prévision est reconstituée à partir du réel, arrondie à la
+ * dizaine comme on prévoit vraiment — personne ne budgète 168 € de
+ * restaurants, on budgète 170 €.
+ *
+ * L'écart est voulu : c'est lui qui donne sa matière à la comparaison. Les
+ * charges tombent juste, parce qu'on connaît son loyer ; les enveloppes
+ * dérapent un peu, parce que c'est leur nature.
+ */
+function prevuDe(categoryId: string, amount: number, index: number): number {
+  const flow = CATEGORY_BY_ID[categoryId]?.flow
+  if (flow === 'charge' || flow === 'debt' || flow === 'saving') return amount
+  // Une variation stable d'un mois sur l'autre : le jeu de démonstration doit
+  // être identique à chaque chargement, sinon les captures ne valent rien.
+  const ecart = [0, 10, -10, 20, -20, 10][index % 6]
+  return Math.max(10, Math.round((amount + ecart) / 10) * 10)
+}
+
+/**
+ * Une ligne est-elle pointée comme payée ?
+ *
+ * Ne concerne que les postes qui se pointent — charges, dettes, épargne,
+ * provisions. Les revenus et les enveloppes ne portent pas de pointage : un
+ * revenu saisi est un revenu reçu, une dépense d'enveloppe est déjà faite.
+ */
+function estPointe(categoryId: string, closed: boolean, index: number): boolean | undefined {
+  const flow = CATEGORY_BY_ID[categoryId]?.flow
+  if (flow !== 'charge' && flow !== 'debt' && flow !== 'saving' && flow !== 'provision') return undefined
+  // Dans le mois en cours, deux lignes sur trois sont déjà prélevées.
+  return closed || index % 3 !== 2
+}
+
+export const MOCK_BUDGETS: MonthBudget[] = MONTHS.map(({ month, closed, mood, rows }, moisIndex) => ({
   month,
   closed,
   closedAt: closed ? `${month}-28T20:00:00.000Z` : undefined,
   mood,
   lines: Object.entries(rows)
     .filter(([, amount]) => amount > 0)
-    .map(([categoryId, amount]) => ({ categoryId, amount, ...LINE_DETAILS[month]?.[categoryId] })),
+    .map(([categoryId, amount], index) => ({
+      categoryId,
+      amount,
+      planned:
+        // Le report de fin de mois ne se prévoit pas : il est écrit par la
+        // clôture du mois précédent.
+        categoryId === 'inc_carryover' ? undefined : prevuDe(categoryId, amount, moisIndex + index),
+      /*
+       * Pointage des paiements. Sans lui, « charges payées » et « disponible
+       * à ce jour » resteraient à zéro sur tout le jeu de démonstration : ces
+       * deux chiffres ne comptent que ce qui est réellement passé.
+       *
+       * Un mois clôturé a tout réglé, par définition. Le mois en cours est à
+       * mi-parcours : les prélèvements du début de mois sont passés, le reste
+       * attend. C'est ce qui donne un « à payer » non nul à l'écran.
+       */
+      paid: estPointe(categoryId, closed, index),
+      ...LINE_DETAILS[month]?.[categoryId],
+    })),
 }))
 
 /**
@@ -209,7 +264,9 @@ export const MOCK_BUDGETS: MonthBudget[] = MONTHS.map(({ month, closed, mood, ro
 export const MOCK_POCKETS: SavingsPocket[] = [
   {
     id: 'pocket_emergency',
-    label: "Fonds d'urgence",
+    label: 'Réserve de sécurité',
+    // La réserve passe avant les autres projets, et le dit à l'écran.
+    priority: true,
     icon: 'Umbrella',
     tone: 'mint',
     target: 3800,
@@ -222,15 +279,23 @@ export const MOCK_POCKETS: SavingsPocket[] = [
     tone: 'indigo',
     target: 12000,
     openingBalance: 0,
+    deadline: '2029-06',
   },
   {
     // Poche ouverte mais jamais alimentée : l'interface doit savoir le montrer.
     id: 'pocket_travel',
-    label: 'Épargne voyages',
+    label: 'Vacances',
     icon: 'Plane',
     tone: 'orchid',
     target: 900,
     openingBalance: 0,
+    deadline: '2027-06',
+    // Un ajout hors budget mensuel, et une reprise : le détail du projet doit
+    // savoir afficher les deux sens.
+    movements: [
+      { id: 'mv_1', date: '2026-05-18T10:00:00.000Z', amount: 150, kind: 'ajout', note: 'Remboursement mutuelle' },
+      { id: 'mv_2', date: '2026-07-02T09:30:00.000Z', amount: 60, kind: 'utilisation', note: 'Acompte camping' },
+    ],
   },
 ]
 

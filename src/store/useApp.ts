@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
 import type {
   ChallengeCadence,
+  Setup,
   ChallengeProgress,
   Friend,
   Goal,
@@ -32,6 +33,7 @@ import { pocketCategoryId } from '../domain/budget'
 import { CATEGORY_BY_ID } from '../domain/categories'
 import { addMonths, monthKey } from '../lib/format'
 import { levelFromXp } from '../domain/gamification'
+import { newId } from '../lib/id'
 
 /** Ce qu'une clôture a produit, le temps d'une cérémonie. */
 export interface Bilan {
@@ -93,6 +95,13 @@ interface AppState {
   /** Charges, dettes et versements définis à l'avance au calendrier. */
   planned: PlannedItem[]
   /**
+   * Préférence « Afficher de petits défis », posée à la sixième étape du
+   * questionnaire d'arrivée. Quand elle est éteinte, les quêtes et le jardin
+   * disparaissent de la navigation : le cahier des charges ne les prévoit
+   * pas, ils restent une option pour qui les veut.
+   */
+  petitsDefis: boolean
+  /**
    * Instantané de la dernière clôture, consommé par la cérémonie de bilan.
    * `null` le reste du temps : l'écran ne s'ouvre que juste après le geste.
    */
@@ -104,9 +113,22 @@ interface AppState {
   signOut: () => void
   completeOnboarding: (input: { strategyId: string; goal: Goal | null; displayName?: string }) => void
   setDisplayName: (displayName: string) => void
+  /** Enregistre les réponses du questionnaire d'arrivée en six étapes. */
+  completeSetup: (input: { displayName: string; setup: Setup }) => void
   setTheme: (theme: ThemeChoice) => void
   setActiveMonth: (month: MonthKey) => void
   setLine: (month: MonthKey, categoryId: string, amount: number, key?: string) => void
+  /** Montant prévu d'une ligne, saisi dans la vue « Budget prévu ». */
+  setPlanned: (month: MonthKey, categoryId: string, planned: number, key?: string) => void
+  /**
+   * Enregistre une opération et augmente d'autant la ligne visée. Le montant
+   * de la ligne reste la seule source des totaux ; l'opération en est le
+   * détail daté.
+   */
+  addOperation: (
+    month: MonthKey,
+    operation: { categoryId: string; amount: number; label?: string; key?: string },
+  ) => void
   addExtraLine: (month: MonthKey, categoryId: string, label?: string, amount?: number) => void
   removeLine: (month: MonthKey, key: string) => void
   ensureMonth: (month: MonthKey) => void
@@ -114,6 +136,7 @@ interface AppState {
   reopenMonth: (month: MonthKey) => void
   /** Referme la cérémonie de bilan. */
   clearBilan: () => void
+  setPetitsDefis: (actif: boolean) => void
   /**
    * Recalcule les quêtes depuis les données et crédite celles qui viennent
    * d'être réussies. Rejouable sans effet de bord : le registre des quêtes
@@ -125,6 +148,13 @@ interface AppState {
   removeGoal: (goalId: string) => void
   contributeToPocket: (pocketId: string, month: MonthKey, amount: number) => void
   addPocket: (pocket: SavingsPocket) => void
+  /** Ajoute une somme à un projet, ou enregistre une utilisation. */
+  moveOnProject: (
+    pocketId: string,
+    movement: { amount: number; kind: 'ajout' | 'utilisation'; note?: string },
+  ) => void
+  /** Retire un projet. La réserve de sécurité ne se supprime pas. */
+  removeProject: (pocketId: string) => void
   addTag: (tag: Tag) => void
   setLineDetails: (
     month: MonthKey,
@@ -171,6 +201,9 @@ const initial = () => ({
   friends: MOCK_FRIENDS,
   groups: MOCK_GROUPS,
   planned: MOCK_PLANNED,
+  // Éteint par défaut : le cahier des charges décrit cinq destinations, et
+  // les petits défis sont une option à activer, pas le réglage d'usine.
+  petitsDefis: false,
   bilan: null as Bilan | null,
 })
 
@@ -265,22 +298,65 @@ export const useApp = create<AppState>()(
           },
         })),
 
+      completeSetup: ({ displayName, setup }) =>
+        set((state) => ({
+          onboarded: true,
+          authenticated: true,
+          profile: {
+            ...state.profile,
+            displayName: displayName.trim() || state.profile.displayName,
+            setup,
+          },
+        })),
+
       setDisplayName: (displayName) =>
         set((state) => ({ profile: { ...state.profile, displayName: displayName.trim() } })),
 
       setTheme: (theme) => set({ theme }),
       setActiveMonth: (activeMonth) => set({ activeMonth }),
 
+      /**
+       * Ouvre un mois, et le prépare.
+       *
+       * Un mois neuf n'arrive pas vide : le cahier des charges veut que
+       * l'utilisateur « vérifie les montants et puisse ajuster leur
+       * répartition » — il faut donc qu'il y ait quelque chose à vérifier.
+       * Le prévisionnel est repris du mois précédent, prévision d'abord, à
+       * défaut montant réel, et les montants réels partent à zéro : c'est le
+       * mois à venir, rien n'a encore eu lieu.
+       *
+       * Ce qui n'est pas reconduit : le report de fin de mois, écrit par la
+       * clôture ; les dépenses ponctuelles, qui ne se répètent pas par
+       * définition ; les postes retirés depuis.
+       */
       ensureMonth: (month) =>
-        set((state) =>
-          state.budgets.some((b) => b.month === month)
-            ? state
-            : {
-                budgets: [...state.budgets, { month, lines: [], closed: false }].sort((a, b) =>
-                  a.month.localeCompare(b.month),
-                ),
-              },
-        ),
+        set((state) => {
+          if (state.budgets.some((b) => b.month === month)) return state
+
+          const precedent = state.budgets.find((b) => b.month === addMonths(month, -1))
+          const lines = (precedent?.lines ?? [])
+            .filter(
+              (line) =>
+                !line.oneOff &&
+                !state.retired[line.categoryId] &&
+                line.categoryId !== 'inc_carryover' &&
+                (line.planned ?? line.amount) > 0,
+            )
+            .map((line) => ({
+              categoryId: line.categoryId,
+              key: line.key,
+              label: line.label,
+              tagIds: line.tagIds,
+              amount: 0,
+              planned: line.planned ?? line.amount,
+            }))
+
+          return {
+            budgets: [...state.budgets, { month, lines, closed: false }].sort((a, b) =>
+              a.month.localeCompare(b.month),
+            ),
+          }
+        }),
 
       setLine: (month, categoryId, amount, key) =>
         set((state) => {
@@ -298,7 +374,74 @@ export const useApp = create<AppState>()(
               // caractère ponctuel de la ligne survivent à la modification.
               const existing = budget.lines.find((l) => lineKey(l) === cible)
               const lines = budget.lines.filter((l) => lineKey(l) !== cible)
-              if (amount > 0) lines.push({ ...existing, categoryId, key, amount })
+              /*
+               * Une ligne à zéro disparaît — sauf si elle porte une prévision.
+               * Prévoir 400 € et n'avoir encore rien payé est l'état normal
+               * d'un début de mois : effacer la ligne effacerait la prévision.
+               */
+              if (amount > 0 || existing?.planned !== undefined) {
+                lines.push({ ...existing, categoryId, key, amount })
+              }
+              return { ...budget, lines }
+            }),
+          }
+        }),
+
+      addOperation: (month, operation) => {
+        if (operation.amount <= 0) return
+        get().ensureMonth(month)
+
+        const budget = get().budgets.find((b) => b.month === month)
+        if (!budget || budget.closed) return
+
+        const cible = operation.key ?? operation.categoryId
+        const actuel = budget.lines.find((l) => lineKey(l) === cible)?.amount ?? 0
+        get().setLine(month, operation.categoryId, actuel + operation.amount, operation.key)
+
+        set((state) => ({
+          budgets: state.budgets.map((b) =>
+            b.month === month
+              ? {
+                  ...b,
+                  operations: [
+                    ...(b.operations ?? []),
+                    { id: newId('op'), date: new Date().toISOString(), ...operation },
+                  ],
+                }
+              : b,
+          ),
+        }))
+
+        get().pushToast({
+          title: 'Opération enregistrée',
+          detail: `${operation.label ?? CATEGORY_BY_ID[operation.categoryId]?.label ?? 'Dépense'} · ${operation.amount} €`,
+          tone: 'mint',
+          icon: 'Check',
+        })
+      },
+
+      setPlanned: (month, categoryId, planned, key) =>
+        set((state) => {
+          const budgets = state.budgets.some((b) => b.month === month)
+            ? state.budgets
+            : [...state.budgets, { month, lines: [], closed: false }].sort((a, b) =>
+                a.month.localeCompare(b.month),
+              )
+
+          const cible = key ?? categoryId
+          return {
+            budgets: budgets.map((budget) => {
+              if (budget.month !== month || budget.closed) return budget
+              const existing = budget.lines.find((l) => lineKey(l) === cible)
+              const lines = budget.lines.filter((l) => lineKey(l) !== cible)
+
+              // Remettre la prévision à zéro, c'est la retirer : la ligne ne
+              // survit alors que si un montant réel y figure déjà.
+              if (planned > 0) {
+                lines.push({ ...existing, categoryId, key, amount: existing?.amount ?? 0, planned })
+              } else if ((existing?.amount ?? 0) > 0) {
+                lines.push({ ...existing, categoryId, key, amount: existing!.amount, planned: undefined })
+              }
               return { ...budget, lines }
             }),
           }
@@ -395,6 +538,8 @@ export const useApp = create<AppState>()(
       },
 
       clearBilan: () => set({ bilan: null }),
+
+      setPetitsDefis: (petitsDefis) => set({ petitsDefis }),
 
       reopenMonth: (month) =>
         set((state) => ({
@@ -522,6 +667,44 @@ export const useApp = create<AppState>()(
       removeGoal: (goalId) => set((state) => ({ goals: state.goals.filter((g) => g.id !== goalId) })),
 
       addPocket: (pocket) => set((state) => ({ pockets: [...state.pockets, pocket] })),
+
+      moveOnProject: (pocketId, movement) => {
+        const projet = get().pockets.find((p) => p.id === pocketId)
+        if (!projet || movement.amount <= 0) return
+        set((state) => ({
+          pockets: state.pockets.map((p) =>
+            p.id === pocketId
+              ? {
+                  ...p,
+                  movements: [
+                    ...(p.movements ?? []),
+                    { id: newId('mv'), date: new Date().toISOString(), ...movement },
+                  ],
+                }
+              : p,
+          ),
+        }))
+        get().pushToast(
+          movement.kind === 'ajout'
+            ? {
+                title: 'Somme ajoutée',
+                detail: `${movement.amount} € sur « ${projet.label} »`,
+                tone: 'mint',
+                icon: 'PiggyBank',
+              }
+            : {
+                title: 'Utilisation enregistrée',
+                detail: `${movement.amount} € repris sur « ${projet.label} »`,
+                tone: 'amber',
+                icon: 'ArrowDownFromLine',
+              },
+        )
+      },
+
+      removeProject: (pocketId) =>
+        set((state) => ({
+          pockets: state.pockets.filter((p) => p.id !== pocketId || Boolean(p.priority)),
+        })),
 
       // Verser dans une poche, c'est écrire la ligne d'épargne du mois :
       // l'écran Objectifs et l'écran de saisie regardent le même chiffre.

@@ -20,7 +20,7 @@ import { objectifManquant, sectionsOuvertes, type SectionId } from '../domain/pr
  * vers un écran plus à droite dans la barre fait glisser le contenu vers la
  * gauche, et inversement — le mouvement raconte la navigation.
  */
-const ROUTE_ORDER = ['/', '/mois', '/objectifs', '/quetes', '/annee', '/jardin', '/profil', '/admin']
+const ROUTE_ORDER = ['/', '/mois', '/projets', '/annee', '/profil', '/quetes', '/jardin', '/admin']
 
 const ECRAN = {
   enter: (direction: number) => ({ opacity: 0, x: 44 * direction, scale: 0.985 }),
@@ -44,15 +44,16 @@ const ECRAN = {
  *
  * Chaque entrée porte sa section : celles qui ne sont pas encore ouvertes
  * disparaissent de la barre. Un compte neuf n'affiche donc que l'accueil, la
- * saisie et les objectifs — le reste apparaît à mesure qu'il prend son sens.
+ * saisie et les projets — le reste apparaît à mesure qu'il prend son sens.
  */
 const NAV: { to: string; label: string; icon: string; end?: boolean; section: SectionId }[] = [
   { to: '/', label: 'Accueil', icon: 'LayoutDashboard', end: true, section: 'accueil' },
-  { to: '/mois', label: 'Mon mois', icon: 'PenLine', section: 'mois' },
-  { to: '/objectifs', label: 'Objectifs', icon: 'Target', section: 'objectifs' },
+  { to: '/mois', label: 'Mon mois', icon: 'CalendarDays', section: 'mois' },
+  { to: '/projets', label: 'Projets', icon: 'Sprout', section: 'projets' },
+  { to: '/annee', label: 'Mon année', icon: 'BarChart3', section: 'annee' },
+  { to: '/profil', label: 'Profil', icon: 'Users', section: 'profil' },
   { to: '/quetes', label: 'Quêtes', icon: 'ListChecks', section: 'quetes' },
-  { to: '/jardin', label: 'Jardin', icon: 'Sprout', section: 'jardin' },
-  { to: '/annee', label: 'Mon année', icon: 'CalendarRange', section: 'annee' },
+  { to: '/jardin', label: 'Jardin', icon: 'Flower2', section: 'jardin' },
 ]
 
 /**
@@ -186,7 +187,8 @@ export function Layout() {
   const pockets = useApp((s) => s.pockets)
   const profile = useApp((s) => s.profile)
   const activeMonth = useApp((s) => s.activeMonth)
-  const ouvertes = sectionsOuvertes({ budgets, goals, profile, activeMonth })
+  const petitsDefis = useApp((s) => s.petitsDefis)
+  const ouvertes = sectionsOuvertes({ budgets, goals, profile, activeMonth, petitsDefis })
 
   /*
    * Les quêtes se recalculent après chaque changement de données, où qu'il
@@ -258,7 +260,7 @@ export function Layout() {
                   )}
                   <Icon name={item.icon} size={18} />
                   {item.label}
-                  {item.to === '/objectifs' && reclame && <Pastille className="ml-auto" />}
+                  {item.to === '/projets' && reclame && <Pastille className="ml-auto" />}
                 </>
               )}
             </NavLink>
@@ -374,7 +376,7 @@ export function Layout() {
                   <>
                     <span className={clsx('relative grid size-8 place-items-center rounded-lg', isActive && 'bg-brand-soft')}>
                       <Icon name={item.icon} size={17} />
-                      {item.to === '/objectifs' && reclame && <Pastille className="absolute -right-1 -top-0.5" />}
+                      {item.to === '/projets' && reclame && <Pastille className="absolute -right-1 -top-0.5" />}
                     </span>
                     <span className="truncate">{item.label}</span>
                   </>

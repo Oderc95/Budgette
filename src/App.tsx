@@ -2,12 +2,13 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { useApp } from './store/useApp'
 import { SignIn } from './screens/SignIn'
-import { Onboarding } from './screens/Onboarding'
+import { Setup6 } from './screens/Setup6'
 import { Dashboard } from './screens/Dashboard'
 import { MonthEntry } from './screens/MonthEntry'
 import { Year } from './screens/Year'
 import { Quests } from './screens/Quests'
 import { Goals } from './screens/Goals'
+import { Projects } from './screens/Projects'
 import { Garden } from './screens/Garden'
 import { ProfileScreen } from './screens/ProfileScreen'
 import { Admin } from './screens/Admin'
@@ -27,10 +28,11 @@ export function App() {
   const goals = useApp((s) => s.goals)
   const profile = useApp((s) => s.profile)
   const activeMonth = useApp((s) => s.activeMonth)
-  const ouvertes = sectionsOuvertes({ budgets, goals, profile, activeMonth })
+  const petitsDefis = useApp((s) => s.petitsDefis)
+  const ouvertes = sectionsOuvertes({ budgets, goals, profile, activeMonth, petitsDefis })
 
   if (!authenticated) return <SignIn />
-  if (!onboarded) return <Onboarding />
+  if (!onboarded) return <Setup6 />
 
   return (
     <Routes>
@@ -39,6 +41,9 @@ export function App() {
         <Route path="mois" element={<MonthEntry />} />
         <Route path="annee" element={ouvertes.has('annee') ? <Year /> : <Navigate to="/" replace />} />
         <Route path="quetes" element={ouvertes.has('quetes') ? <Quests /> : <Navigate to="/" replace />} />
+        <Route path="projets" element={<Projects />} />
+        {/* « Objectifs » reste atteignable : c'est l'écran de stratégie, que
+            Projets ne remplace pas. Il n'est simplement plus un onglet. */}
         <Route path="objectifs" element={<Goals />} />
         <Route path="jardin" element={ouvertes.has('jardin') ? <Garden /> : <Navigate to="/" replace />} />
         <Route path="profil" element={<ProfileScreen />} />

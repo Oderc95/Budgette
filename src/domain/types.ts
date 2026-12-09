@@ -61,6 +61,12 @@ export interface Category {
   icon: string
   /** Repère pour l'utilisateur au moment de la saisie. */
   hint?: string
+  /**
+   * Autres mots par lesquels on cherche ce poste. Personne ne connaît par
+   * cœur le nom que l'application a choisi : on tape « courses », il faut
+   * trouver « Épicerie ».
+   */
+  aliases?: string[]
   /** Une charge fixe est reconduite automatiquement d'un mois sur l'autre. */
   recurring?: boolean
 }
@@ -75,7 +81,22 @@ export interface Tag {
 /** Une ligne de saisie : un montant pour une catégorie, sur un mois donné. */
 export interface BudgetLine {
   categoryId: string
+  /**
+   * Montant réellement reçu, dépensé ou mis de côté. C'est le « budget réel »
+   * du cahier des charges.
+   */
   amount: number
+  /**
+   * Montant prévu pour ce mois, saisi à l'avance dans la vue « Budget prévu ».
+   *
+   * Il est porté par la ligne, et non déduit d'un mois de référence : le
+   * cahier des charges veut que l'utilisateur « vérifie les montants et puisse
+   * ajuster leur répartition avant de commencer son suivi ». Une prévision
+   * déduite ne se corrige pas.
+   *
+   * Absent, il n'y a pas de prévision pour cette ligne — ce n'est pas zéro.
+   */
+  planned?: number
   /**
    * Identité de la ligne dans son mois. Absente, c'est la catégorie qui
    * identifie — le cas courant. Une catégorie peut porter plusieurs lignes :
@@ -121,9 +142,31 @@ export interface PlannedItem {
 /** Identifiant de mois au format `AAAA-MM`. */
 export type MonthKey = string
 
+/**
+ * Une opération : une dépense ou une rentrée, à sa date.
+ *
+ * Le cahier des charges demande de pouvoir « ajouter une opération » et de
+ * « renseigner une dépense » au fil de l'eau. L'opération est un journal : le
+ * montant de la ligne reste la seule source des totaux, et chaque opération
+ * l'augmente d'autant. Deux registres qui additionneraient séparément
+ * finiraient par diverger, et c'est toujours le plus visible qui a tort.
+ */
+export interface Operation {
+  id: string
+  /** Date ISO de l'opération. */
+  date: string
+  categoryId: string
+  /** Ligne visée quand la catégorie en porte plusieurs. */
+  key?: string
+  amount: number
+  label?: string
+}
+
 export interface MonthBudget {
   month: MonthKey
   lines: BudgetLine[]
+  /** Journal des opérations saisies au fil du mois. */
+  operations?: Operation[]
   /** Un mois clôturé est figé : il alimente l'historique et les défis. */
   closed: boolean
   closedAt?: string
@@ -132,19 +175,44 @@ export interface MonthBudget {
   note?: string
 }
 
-/** Poche d'épargne (fonds d'urgence, vacances, retraite…). */
+/**
+ * Mouvement sur un projet : un ajout, ou une utilisation de la somme mise de
+ * côté. Le cahier des charges demande les deux, et que le détail du projet
+ * « retrouve les ajouts et les utilisations ».
+ */
+export interface ProjectMovement {
+  id: string
+  /** Date ISO du mouvement. */
+  date: string
+  /** Toujours positif : c'est `kind` qui donne le sens. */
+  amount: number
+  kind: 'ajout' | 'utilisation'
+  note?: string
+}
+
+/**
+ * Un projet : la destination d'une somme mise de côté. Réserve de sécurité,
+ * vacances, nouvel ordinateur.
+ */
 export interface SavingsPocket {
   id: string
   label: string
   icon: string
   tone: Tone
-  /** Montant visé ; `null` pour une poche sans plafond (retraite). */
+  /** Montant visé ; `null` pour un projet sans plafond (retraite). */
   target: number | null
   /**
    * Solde de départ, avant le premier mois suivi dans l'app. Les versements
-   * suivants sont les lignes d'épargne des mois : une seule source de vérité.
+   * suivants viennent des lignes d'épargne des mois et des mouvements
+   * enregistrés ici : une seule addition, pas deux registres concurrents.
    */
   openingBalance: number
+  /** Échéance visée, « lorsqu'une date cible est utile ». */
+  deadline?: MonthKey
+  /** La réserve de sécurité passe avant les autres, et le dit. */
+  priority?: boolean
+  /** Ajouts et utilisations enregistrés depuis l'écran Projets. */
+  movements?: ProjectMovement[]
 }
 
 /** Familles d'objectifs proposées à l'onboarding. */
@@ -273,6 +341,46 @@ export interface Streak {
 
 export type UserRole = 'user' | 'admin'
 
+/**
+ * Réponses au questionnaire d'arrivée, en six étapes.
+ *
+ * Elles ne servent pas qu'à remplir une fiche : elles décident de ce que
+ * l'application met en avant. Le cahier des charges demande que la
+ * configuration s'adapte « progressivement » à la situation, au rythme et
+ * aux besoins déclarés.
+ */
+export interface Setup {
+  /** Tranche d'âge, facultative. */
+  ageRange?: string
+  /** Budget individuel, ou budget du foyer. */
+  scope: 'personnel' | 'foyer'
+  childrenCount: number
+  /** Types de revenus déclarés. */
+  incomeKinds: string[]
+  /** Régularité des revenus : elle change tout au prévisionnel. */
+  incomeStability: 'stable' | 'variable' | 'mixte'
+  /** Familles de charges à suivre. */
+  chargeFamilies: string[]
+  /** Familles de dépenses à suivre. */
+  expenseFamilies: string[]
+  /** Rythme de suivi déclaré. */
+  rhythm: 'quotidien' | 'hebdomadaire' | 'mensuel' | 'ponctuel'
+  /** Moment préféré du point budget, facultatif (« Dimanche soir »). */
+  moment?: string
+  /** Ce que l'accueil met en avant. */
+  presentation: 'essentiel' | 'anticipation' | 'detail'
+  /** Pays, pour l'estimation de l'impôt sur le revenu. */
+  country?: 'FR' | 'autre'
+  /** Estimation de l'impôt sur le revenu activée. */
+  taxEstimate: boolean
+  /**
+   * Partage des charges communes du foyer. `null` pour un budget individuel.
+   */
+  sharing: 'moitie' | 'prorata' | 'montant_fixe' | null
+  /** Horodatage de la fin du questionnaire. */
+  completedAt?: string
+}
+
 export interface Profile {
   /** Pseudo unique, la poignée par laquelle les amis vous trouvent. */
   pseudo: string
@@ -292,6 +400,10 @@ export interface Profile {
     privacyAcceptedAt?: string
     analyticsOptIn: boolean
   }
+  /** Avatar, facultatif : une image encodée ou une URL. */
+  avatar?: string
+  /** Réponses au questionnaire d'arrivée. Absent, il reste à remplir. */
+  setup?: Setup
 }
 
 /* ------------------------------- Social -------------------------------- */

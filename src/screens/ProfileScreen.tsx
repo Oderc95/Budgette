@@ -29,6 +29,9 @@ export function ProfileScreen() {
   const pushToast = useApp((s) => s.pushToast)
   const setStrategy = useApp((s) => s.setStrategy)
   const setDisplayName = useApp((s) => s.setDisplayName)
+  const petitsDefis = useApp((s) => s.petitsDefis)
+  const setPetitsDefis = useApp((s) => s.setPetitsDefis)
+  const setup = profile.setup
   const budgets = useApp((s) => s.budgets)
   const goals = useApp((s) => s.goals)
   const activeMonth = useApp((s) => s.activeMonth)
@@ -111,6 +114,78 @@ export function ProfileScreen() {
           </div>
         </Card>
 
+        {/*
+          Synthèse de ce que le questionnaire a appris. Le cahier des charges
+          la décrit bloc par bloc : la situation, l'organisation financière,
+          le rythme, et l'estimation de l'impôt. Sans questionnaire rempli,
+          l'invitation à le faire prend leur place — une page de réglages
+          vide n'apprend rien.
+        */}
+        <Card>
+          <CardHeader
+            title={setup ? 'Configuration terminée' : 'Compléter mon profil'}
+            hint={
+              setup
+                ? 'Vous pouvez actualiser vos informations à tout moment.'
+                : 'Quelques questions pour adapter l’application à votre situation.'
+            }
+            icon={setup ? 'CheckCircle2' : 'AlertCircle'}
+            tone={setup ? 'mint' : 'amber'}
+          />
+          <div className="px-5 pb-5">
+            {setup ? (
+              <>
+                <dl className="flex flex-col divide-y divide-line">
+                  <Ligne terme="Budget" definition={setup.scope === 'foyer' ? 'Familial' : 'Personnel'} />
+                  {setup.ageRange && <Ligne terme="Tranche d’âge" definition={setup.ageRange} />}
+                  {setup.scope === 'foyer' && (
+                    <>
+                      <Ligne
+                        terme="Foyer"
+                        definition={
+                          setup.childrenCount > 0
+                            ? `${setup.childrenCount} enfant${setup.childrenCount > 1 ? 's' : ''} à charge`
+                            : 'Sans enfant à charge'
+                        }
+                      />
+                      <Ligne terme="Partage des charges" definition={PARTAGE_LABEL[setup.sharing ?? 'moitie']} />
+                    </>
+                  )}
+                  <Ligne terme="Revenus" definition={`${setup.incomeKinds.length} source(s) · ${STABILITE[setup.incomeStability]}`} />
+                  <Ligne terme="Charges suivies" definition={`${setup.chargeFamilies.length} famille(s)`} />
+                  <Ligne terme="Dépenses suivies" definition={`${setup.expenseFamilies.length} enveloppe(s)`} />
+                  <Ligne
+                    terme="Rythme de suivi"
+                    definition={RYTHME_LABEL[setup.rhythm] + (setup.moment ? ` · ${setup.moment}` : '')}
+                  />
+                  <Ligne terme="Présentation" definition={PRESENTATION_LABEL[setup.presentation]} />
+                </dl>
+
+                <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface-2 p-3.5">
+                  <span className="min-w-0">
+                    <span className="block text-[0.86rem] font-semibold text-ink">
+                      Estimation de l’impôt sur le revenu
+                    </span>
+                    <span className="block text-[0.74rem] leading-snug text-ink-muted">
+                      {setup.taxEstimate
+                        ? 'Activée — estimation indicative, jamais un calcul fiscal officiel.'
+                        : 'Désactivée. Activez-la pour obtenir une estimation personnalisée.'}
+                    </span>
+                  </span>
+                  <Chip tone={setup.taxEstimate ? 'mint' : 'indigo'} icon={setup.taxEstimate ? 'Check' : 'Info'}>
+                    {setup.taxEstimate ? 'Activée' : 'Inactive'}
+                  </Chip>
+                </div>
+              </>
+            ) : (
+              <p className="text-[0.86rem] leading-relaxed text-ink-soft">
+                Le questionnaire n’a pas encore été rempli. Il tient en six étapes et décide de ce que
+                l’application met en avant : vos revenus, vos charges, votre rythme.
+              </p>
+            )}
+          </div>
+        </Card>
+
         <Card>
           <CardHeader title="Apparence" hint="Suit votre système par défaut" icon="Sun" tone="amber" />
           <div className="px-5 pb-5">
@@ -130,6 +205,39 @@ export function ProfileScreen() {
                 </button>
               ))}
             </div>
+
+            {/*
+              L'interrupteur du cahier des charges. Il décide si quêtes et
+              jardin figurent parmi les destinations : sans lui, les deux
+              écrans seraient inatteignables.
+            */}
+            <button
+              type="button"
+              onClick={() => setPetitsDefis(!petitsDefis)}
+              aria-pressed={petitsDefis}
+              className="mt-4 flex w-full items-center gap-3 rounded-2xl border border-line bg-surface p-3.5 text-left"
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block text-[0.88rem] font-semibold text-ink">Afficher de petits défis</span>
+                <span className="mt-0.5 block text-[0.76rem] leading-snug text-ink-muted">
+                  Ajoute les quêtes et le jardin à votre navigation.
+                </span>
+              </span>
+              <span
+                className={clsx(
+                  'relative block h-6 w-11 shrink-0 rounded-full transition',
+                  petitsDefis ? 'bg-mint' : 'bg-line-strong',
+                )}
+                aria-hidden
+              >
+                <span
+                  className={clsx(
+                    'absolute top-0.5 block size-5 rounded-full bg-surface shadow-soft transition-all',
+                    petitsDefis ? 'left-[1.375rem]' : 'left-0.5',
+                  )}
+                />
+              </span>
+            </button>
 
             <div className="mt-5 rounded-2xl border border-line bg-surface-2 p-4">
               <p className="text-[0.85rem] font-semibold text-ink">Accessibilité</p>
@@ -239,4 +347,39 @@ export function ProfileScreen() {
       </Card>
     </div>
   )
+}
+
+/** Une ligne de synthèse : un terme, sa valeur. */
+function Ligne({ terme, definition }: { terme: string; definition: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 py-2">
+      <dt className="shrink-0 text-[0.8rem] text-ink-muted">{terme}</dt>
+      <dd className="min-w-0 text-right text-[0.86rem] font-medium text-ink">{definition}</dd>
+    </div>
+  )
+}
+
+const PARTAGE_LABEL: Record<string, string> = {
+  moitie: 'Moitié-moitié',
+  prorata: 'Au prorata des revenus',
+  montant_fixe: 'Montant fixe de chacun',
+}
+
+const STABILITE: Record<string, string> = {
+  stable: 'plutôt stables',
+  variable: 'variables selon les mois',
+  mixte: 'une partie stable, une partie variable',
+}
+
+const RYTHME_LABEL: Record<string, string> = {
+  quotidien: 'Tous les jours',
+  hebdomadaire: 'Point hebdomadaire',
+  mensuel: 'Chaque mois',
+  ponctuel: 'Ponctuellement',
+}
+
+const PRESENTATION_LABEL: Record<string, string> = {
+  essentiel: 'Essentiel',
+  anticipation: 'Anticipation',
+  detail: 'Détail',
 }
