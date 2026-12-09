@@ -2,10 +2,14 @@
 @import 'tailwindcss';
 
 /* ---------------------------------------------------------------------------
-   Budgette — palette « Verger au couchant »
-   Fond chaud (crème abricotée en clair, aubergine profond en sombre) et six
-   accents saturés répartis sur la roue chromatique, tous calés sur une
-   luminosité et une saturation voisines pour qu'ils cohabitent sans se battre.
+   Budgette — palette neutre et rose
+
+   Le cahier des charges demande « une palette neutre et rose », « un rose
+   discret » et « des textes lisibles ». Le fond est donc un neutre à peine
+   teinté, les surfaces sont blanches, et la framboise de marque ne sert
+   qu'aux actions : un bouton, une barre de progression, l'onglet actif.
+   Les cinq accents restent pour le sens — vert ce qui rentre, rouge ce qui
+   alarme — calés sur une luminosité voisine pour cohabiter sans se battre.
 
    Toute couleur est définie en clair sur :root, puis redéfinie pour la
    préférence système ET pour un choix explicite de thème. Aucune couleur n'est
@@ -16,56 +20,61 @@
   color-scheme: light;
 
   /*
-   * Fond clair volontairement soutenu : un crème sable qui laisse les cartes
-   * presque blanches se détacher, au lieu d'un blanc cassé qui éblouit.
+   * Fond neutre très légèrement rosé : il laisse les cartes blanches se
+   * détacher sans éblouir, et pose le rose comme ambiance plutôt que comme
+   * aplat. Le cahier des charges demande « une palette neutre et rose » et
+   * « un rose discret » — la couleur de marque est donc tenue en réserve
+   * pour ce qui appelle une action, jamais étalée sur des surfaces.
    */
-  --c-bg: #f6e9d8;
-  --c-bg-rgb: 246 233 216;
-  --c-bg-deep: #eeddc5;
-  --c-surface: #fffdf9;
-  --c-surface-2: #f8efe1;
-  --c-surface-3: #efdfc8;
-  --c-border: #e6d2b6;
-  --c-border-strong: #d3b48d;
+  --c-bg: #faf6f7;
+  --c-bg-rgb: 250 246 247;
+  --c-bg-deep: #f2e9ec;
+  --c-surface: #ffffff;
+  --c-surface-2: #f8f1f3;
+  --c-surface-3: #efe3e7;
+  --c-border: #ebdde1;
+  --c-border-strong: #d6bcc4;
 
-  --c-text: #33232c;
-  --c-text-soft: #6b5461;
-  --c-text-muted: #9a8390;
-  --c-on-accent: #fffaf5;
+  /* Encres : un brun-ardoise chaud, assorti au rose sans tirer sur le violet. */
+  --c-text: #2d2227;
+  --c-text-soft: #665058;
+  --c-text-muted: #9a8790;
+  --c-on-accent: #fffafb;
 
-  --c-brand: #db5620;
-  --c-brand-deep: #b34110;
-  --c-brand-soft: #fde0d0;
+  /* Marque : une framboise sourde, celle des maquettes. */
+  --c-brand: #b43f62;
+  --c-brand-deep: #8f2d4b;
+  --c-brand-soft: #fae3ea;
 
-  --c-mint: #0f9068;
-  --c-mint-deep: #0a6f50;
-  --c-mint-soft: #d5f0e2;
+  --c-mint: #2f8d6b;
+  --c-mint-deep: #216b50;
+  --c-mint-soft: #ddf0e7;
 
-  --c-indigo: #4d5fc2;
-  --c-indigo-deep: #3a4aa3;
-  --c-indigo-soft: #e0e4fc;
+  --c-indigo: #5a6aa8;
+  --c-indigo-deep: #45548c;
+  --c-indigo-soft: #e4e7f6;
 
-  --c-berry: #d0344f;
-  --c-berry-deep: #ab2340;
-  --c-berry-soft: #fbdbe1;
+  --c-berry: #c43f5c;
+  --c-berry-deep: #9f2b45;
+  --c-berry-soft: #fbe0e5;
 
-  --c-amber: #b37605;
-  --c-amber-deep: #915d00;
-  --c-amber-soft: #fce9c8;
+  --c-amber: #a4760f;
+  --c-amber-deep: #855d00;
+  --c-amber-soft: #faecd2;
 
-  --c-orchid: #a244b9;
-  --c-orchid-deep: #85319a;
-  --c-orchid-soft: #f4dcfa;
+  --c-orchid: #8f589f;
+  --c-orchid-deep: #744382;
+  --c-orchid-soft: #f2e4f6;
 
-  --c-shadow: 82 44 28;
-  --shadow-soft: 0 1px 2px rgb(var(--c-shadow) / 0.06), 0 10px 26px -14px rgb(var(--c-shadow) / 0.22);
-  --shadow-lift: 0 2px 6px rgb(var(--c-shadow) / 0.08), 0 22px 44px -18px rgb(var(--c-shadow) / 0.34);
-  --shadow-glow: 0 0 0 1px rgb(var(--c-shadow) / 0.04), 0 14px 40px -16px rgb(var(--c-shadow) / 0.4);
+  --c-shadow: 70 38 48;
+  --shadow-soft: 0 1px 2px rgb(var(--c-shadow) / 0.05), 0 10px 26px -14px rgb(var(--c-shadow) / 0.18);
+  --shadow-lift: 0 2px 6px rgb(var(--c-shadow) / 0.07), 0 22px 44px -18px rgb(var(--c-shadow) / 0.28);
+  --shadow-glow: 0 0 0 1px rgb(var(--c-shadow) / 0.04), 0 14px 40px -16px rgb(var(--c-shadow) / 0.32);
 
-  --blob-a: #ffb37a;
-  --blob-b: #ffd08a;
-  --blob-c: #f7a6c0;
-  --blob-opacity: 0.2;
+  --blob-a: #f5bdcd;
+  --blob-b: #e8cfd8;
+  --blob-c: #d9c2e0;
+  --blob-opacity: 0.16;
 }
 
 /* Thème sombre : préférence système, sauf choix explicite de thème clair. */
@@ -73,53 +82,53 @@
   :root:not([data-theme='light']) {
     color-scheme: dark;
 
-    --c-bg: #1a1119;
-    --c-bg-rgb: 26 17 25;
-    --c-bg-deep: #130b12;
-    --c-surface: #241825;
-    --c-surface-2: #2c1e2d;
-    --c-surface-3: #382637;
-    --c-border: #3d293c;
-    --c-border-strong: #573c56;
+    --c-bg: #181114;
+    --c-bg-rgb: 24 17 20;
+    --c-bg-deep: #110b0e;
+    --c-surface: #221a1e;
+    --c-surface-2: #2a2025;
+    --c-surface-3: #352830;
+    --c-border: #3a2c33;
+    --c-border-strong: #54404a;
 
-    --c-text: #f8ecf2;
-    --c-text-soft: #cbb4c2;
-    --c-text-muted: #9c8593;
-    --c-on-accent: #1a1119;
+    --c-text: #f7ecf0;
+    --c-text-soft: #cbb6be;
+    --c-text-muted: #9b8791;
+    --c-on-accent: #241118;
 
-    --c-brand: #ff8f5e;
-    --c-brand-deep: #ffab84;
-    --c-brand-soft: #47241a;
+    --c-brand: #f287a7;
+    --c-brand-deep: #f9a9c1;
+    --c-brand-soft: #4a2030;
 
-    --c-mint: #4cd9a4;
-    --c-mint-deep: #7ce9bd;
-    --c-mint-soft: #103a2b;
+    --c-mint: #4fd4a3;
+    --c-mint-deep: #7fe6bd;
+    --c-mint-soft: #11392c;
 
-    --c-indigo: #9ba8ff;
-    --c-indigo-deep: #bcc4ff;
-    --c-indigo-soft: #242a53;
+    --c-indigo: #a3aef0;
+    --c-indigo-deep: #c2c9f8;
+    --c-indigo-soft: #262c52;
 
-    --c-berry: #ff8095;
-    --c-berry-deep: #ffa3b2;
-    --c-berry-soft: #45212c;
+    --c-berry: #ff8099;
+    --c-berry-deep: #ffa6b7;
+    --c-berry-soft: #45202c;
 
-    --c-amber: #f5c462;
-    --c-amber-deep: #ffd98c;
-    --c-amber-soft: #3f2f16;
+    --c-amber: #f3c468;
+    --c-amber-deep: #ffd88f;
+    --c-amber-soft: #3d2f16;
 
-    --c-orchid: #e09af0;
-    --c-orchid-deep: #edbcf8;
-    --c-orchid-soft: #3b2143;
+    --c-orchid: #d79ce6;
+    --c-orchid-deep: #e8bef2;
+    --c-orchid-soft: #392246;
 
     --c-shadow: 0 0 0;
     --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.35), 0 10px 26px -14px rgb(0 0 0 / 0.7);
     --shadow-lift: 0 2px 6px rgb(0 0 0 / 0.4), 0 22px 44px -18px rgb(0 0 0 / 0.85);
     --shadow-glow: 0 0 0 1px rgb(255 255 255 / 0.05), 0 14px 40px -16px rgb(0 0 0 / 0.9);
 
-    --blob-a: #ff7a3c;
-    --blob-b: #c9508f;
-    --blob-c: #4d5fc2;
-    --blob-opacity: 0.22;
+    --blob-a: #b8486b;
+    --blob-b: #8d4a7a;
+    --blob-c: #5a5a9c;
+    --blob-opacity: 0.2;
   }
 }
 
@@ -127,53 +136,53 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
 
-  --c-bg: #1a1119;
-  --c-bg-rgb: 26 17 25;
-  --c-bg-deep: #130b12;
-  --c-surface: #241825;
-  --c-surface-2: #2c1e2d;
-  --c-surface-3: #382637;
-  --c-border: #3d293c;
-  --c-border-strong: #573c56;
+  --c-bg: #181114;
+  --c-bg-rgb: 24 17 20;
+  --c-bg-deep: #110b0e;
+  --c-surface: #221a1e;
+  --c-surface-2: #2a2025;
+  --c-surface-3: #352830;
+  --c-border: #3a2c33;
+  --c-border-strong: #54404a;
 
-  --c-text: #f8ecf2;
-  --c-text-soft: #cbb4c2;
-  --c-text-muted: #9c8593;
-  --c-on-accent: #1a1119;
+  --c-text: #f7ecf0;
+  --c-text-soft: #cbb6be;
+  --c-text-muted: #9b8791;
+  --c-on-accent: #241118;
 
-  --c-brand: #ff8f5e;
-  --c-brand-deep: #ffab84;
-  --c-brand-soft: #47241a;
+  --c-brand: #f287a7;
+  --c-brand-deep: #f9a9c1;
+  --c-brand-soft: #4a2030;
 
-  --c-mint: #4cd9a4;
-  --c-mint-deep: #7ce9bd;
-  --c-mint-soft: #103a2b;
+  --c-mint: #4fd4a3;
+  --c-mint-deep: #7fe6bd;
+  --c-mint-soft: #11392c;
 
-  --c-indigo: #9ba8ff;
-  --c-indigo-deep: #bcc4ff;
-  --c-indigo-soft: #242a53;
+  --c-indigo: #a3aef0;
+  --c-indigo-deep: #c2c9f8;
+  --c-indigo-soft: #262c52;
 
-  --c-berry: #ff8095;
-  --c-berry-deep: #ffa3b2;
-  --c-berry-soft: #45212c;
+  --c-berry: #ff8099;
+  --c-berry-deep: #ffa6b7;
+  --c-berry-soft: #45202c;
 
-  --c-amber: #f5c462;
-  --c-amber-deep: #ffd98c;
-  --c-amber-soft: #3f2f16;
+  --c-amber: #f3c468;
+  --c-amber-deep: #ffd88f;
+  --c-amber-soft: #3d2f16;
 
-  --c-orchid: #e09af0;
-  --c-orchid-deep: #edbcf8;
-  --c-orchid-soft: #3b2143;
+  --c-orchid: #d79ce6;
+  --c-orchid-deep: #e8bef2;
+  --c-orchid-soft: #392246;
 
   --c-shadow: 0 0 0;
   --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.35), 0 10px 26px -14px rgb(0 0 0 / 0.7);
   --shadow-lift: 0 2px 6px rgb(0 0 0 / 0.4), 0 22px 44px -18px rgb(0 0 0 / 0.85);
   --shadow-glow: 0 0 0 1px rgb(255 255 255 / 0.05), 0 14px 40px -16px rgb(0 0 0 / 0.9);
 
-  --blob-a: #ff7a3c;
-  --blob-b: #c9508f;
-  --blob-c: #4d5fc2;
-  --blob-opacity: 0.22;
+  --blob-a: #b8486b;
+  --blob-b: #8d4a7a;
+  --blob-c: #5a5a9c;
+  --blob-opacity: 0.2;
 }
 
 @theme inline {

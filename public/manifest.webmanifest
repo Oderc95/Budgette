@@ -1,7 +1,7 @@
 {
-  "name": "Budgette — coach budgétaire",
+  "name": "Budgette — budget personnel et familial",
   "short_name": "Budgette",
-  "description": "Un coach budgétaire ludique : objectifs, défis et progression, en français.",
+  "description": "Gérez votre budget personnel et familial : prévu, réel, échéances et projets.",
   "lang": "fr",
   "dir": "ltr",
   "start_url": "./",
@@ -9,8 +9,8 @@
   "id": "budgette",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#f6e9d8",
-  "theme_color": "#f6e9d8",
+  "background_color": "#faf6f7",
+  "theme_color": "#faf6f7",
   "categories": ["finance", "productivity", "lifestyle"],
   "icons": [
     {

@@ -24,7 +24,7 @@ const config: CapacitorConfig = {
     allowMixedContent: false,
   },
 
-  backgroundColor: '#f6e9d8',
+  backgroundColor: '#faf6f7',
 }
 
 export default config
