@@ -235,7 +235,7 @@ export function Goals() {
         </div>
       </Card>
 
-      <Simulators fixedMonthly={totalsByFlow(budgets.find((b) => b.month === month)).fixed} />
+      <Simulators fixedMonthly={totalsByFlow(budgets.find((b) => b.month === month)).charge} />
       </>
       )}
 

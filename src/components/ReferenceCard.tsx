@@ -69,7 +69,7 @@ export function ReferenceCard({ month }: { month: MonthKey }) {
      et hors catégories retirées depuis. */
   const expected = reference.lines.filter((line) => {
     const category = CATEGORY_BY_ID[line.categoryId]
-    if (!category || (category.flow !== 'fixed' && category.flow !== 'debt')) return false
+    if (!category || (category.flow !== 'charge' && category.flow !== 'debt')) return false
     if (line.oneOff) return false
     return !retired[line.categoryId]
   })

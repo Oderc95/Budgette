@@ -163,7 +163,7 @@ export function Year() {
 
               <ul className="mt-2.5 flex flex-1 flex-col gap-1">
                 {m.items.map((item) => {
-                  const tone = TONE[FLOW_META[CATEGORY_BY_ID[item.categoryId]?.flow ?? 'fixed'].tone]
+                  const tone = TONE[FLOW_META[CATEGORY_BY_ID[item.categoryId]?.flow ?? 'charge'].tone]
                   return (
                     <li key={item.id} className={clsx('flex items-center gap-1.5 rounded-lg px-2 py-1', tone.bg)}>
                       {item.recurrence === 'monthly' && (

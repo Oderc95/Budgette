@@ -24,7 +24,7 @@ const gabarit = (taille, marge, transparent = false) => `<!doctype html>
   body {
     width: ${taille}px;
     height: ${taille}px;
-    background: ${transparent ? 'transparent' : 'linear-gradient(135deg, #db5620 0%, #d0344f 100%)'};
+    background: ${transparent ? 'transparent' : 'linear-gradient(135deg, #b43f62 0%, #8f2d4b 100%)'};
   }
   svg { position: absolute; inset: ${marge}px; width: ${taille - marge * 2}px; height: ${taille - marge * 2}px; }
   ${marge > 0 ? 'svg rect { display: none; }' : ''}

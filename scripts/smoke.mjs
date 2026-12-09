@@ -24,7 +24,15 @@ const server = createServer((request, response) => {
 })
 await new Promise((done) => server.listen(4173, done))
 const file = 'http://localhost:4173/'
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' })
+/*
+ * Le chemin du navigateur était écrit en dur, avec son numéro de version : il
+ * cessait de fonctionner dès que la machine de travail changeait. Playwright
+ * sait trouver le sien ; `CHROMIUM` permet de désigner un binaire déjà
+ * présent quand ce n'est pas le cas.
+ */
+const browser = await chromium.launch(
+  process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {},
+)
 const errors = []
 
 async function shoot(page, name, width, height) {

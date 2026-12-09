@@ -177,7 +177,7 @@ export function Logo({
         </span>
         {tagline && (
           <span className={clsx('mt-1 block truncate font-hand text-ink-muted', t.tagline)}>
-            Faites pousser votre budget
+            Semez aujourd’hui. Récoltez demain.
           </span>
         )}
       </span>

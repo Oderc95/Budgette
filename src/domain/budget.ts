@@ -6,10 +6,11 @@ export type FlowTotals = Record<Flow, number>
 
 const EMPTY_TOTALS = (): FlowTotals => ({
   income: 0,
-  fixed: 0,
+  charge: 0,
+  envelope: 0,
   debt: 0,
+  provision: 0,
   saving: 0,
-  discretionary: 0,
 })
 
 /** Somme des lignes d'un mois, ventilée par flux. */
@@ -49,33 +50,65 @@ export function breakdown(
 export interface MonthSummary {
   month: MonthKey
   totals: FlowTotals
-  /** Revenus − charges contraintes − dettes. Ce qu'il reste pour vivre. */
+  /** Revenus − charges et échéances − dettes. Ce qu'il reste pour vivre. */
   livingAllowance: number
-  /** Ce qui reste réellement une fois tout passé. */
+  /**
+   * Disponible à ce jour : ce qui est réellement sur le compte, d'après les
+   * seuls mouvements passés — les charges pointées comme payées, les
+   * versements faits, les dépenses enregistrées.
+   *
+   * Le cahier des charges insiste pour que ce chiffre ne soit jamais confondu
+   * avec le suivant : l'un dit ce qu'on peut dépenser aujourd'hui, l'autre ce
+   * qu'il restera si tout se passe comme prévu. Les afficher tous les deux
+   * est une exigence, pas une option.
+   */
+  available: number
+  /**
+   * Reste estimé en fin de mois : ce qui restera une fois honoré tout ce qui
+   * est encore prévu, payé ou non.
+   */
   endOfMonth: number
   savingRate: number
-  fixedRate: number
+  chargeRate: number
   debtRate: number
-  discretionaryRate: number
+  envelopeRate: number
   closed: boolean
 }
 
 export function summarize(budget: MonthBudget | undefined, month: MonthKey): MonthSummary {
   const totals = totalsByFlow(budget)
   const income = totals.income
-  const livingAllowance = income - totals.fixed - totals.debt
-  const endOfMonth = livingAllowance - totals.saving - totals.discretionary
+  const livingAllowance = income - totals.charge - totals.debt
+
+  // Toutes les sorties prévues, honorées ou non.
+  const endOfMonth = livingAllowance - totals.provision - totals.saving - totals.envelope
+
+  /*
+   * Les sorties déjà effectuées. Charges, dettes, provisions et épargne
+   * portent un pointage : seules celles qui sont marquées comptent ici. Les
+   * dépenses d'enveloppe, elles, ne s'inscrivent qu'une fois faites — les
+   * compter toutes est donc exact.
+   */
+  const sorti = (budget?.lines ?? []).reduce((total, line) => {
+    const flow = CATEGORY_BY_ID[line.categoryId]?.flow
+    if (!flow || flow === 'income') return total
+    if (flow === 'envelope') return total + line.amount
+    return line.paid ? total + line.amount : total
+  }, 0)
+  const available = income - sorti
+
   const ratio = (value: number) => (income > 0 ? value / income : 0)
 
   return {
     month,
     totals,
     livingAllowance,
+    available,
     endOfMonth,
     savingRate: ratio(totals.saving),
-    fixedRate: ratio(totals.fixed),
+    chargeRate: ratio(totals.charge),
     debtRate: ratio(totals.debt),
-    discretionaryRate: ratio(totals.discretionary),
+    envelopeRate: ratio(totals.envelope),
     closed: budget?.closed ?? false,
   }
 }
@@ -118,13 +151,13 @@ export function healthScore(summary: MonthSummary, streakDays: number): HealthSc
   })
 
   const fixedScore =
-    summary.fixedRate === 0 ? 0 : Math.max(0, Math.round(25 - Math.max(0, summary.fixedRate - 0.5) * 100))
+    summary.chargeRate === 0 ? 0 : Math.max(0, Math.round(25 - Math.max(0, summary.chargeRate - 0.5) * 100))
   parts.push({
     label: 'Poids des charges fixes',
     score: Math.min(25, fixedScore),
     max: 25,
     comment:
-      summary.fixedRate <= 0.5
+      summary.chargeRate <= 0.5
         ? 'Sous 50 % du revenu : vous gardez de la marge de manœuvre.'
         : 'Au-delà de 50 %, chaque imprévu fait mal.',
   })

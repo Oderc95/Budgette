@@ -8,7 +8,7 @@ import { Capacitor } from '@capacitor/core'
 import { StatusBar, Style } from '@capacitor/status-bar'
 
 /** Couleurs de fond de l'application, reprises de `index.css`. */
-const FOND = { light: '#f6e9d8', dark: '#1a1119' } as const
+const FOND = { light: '#faf6f7', dark: '#181114' } as const
 
 /**
  * Range la barre d'état.

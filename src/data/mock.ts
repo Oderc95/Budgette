@@ -48,7 +48,7 @@ const MONTHS: { month: string; closed: boolean; mood: 1 | 2 | 3 | 4 | 5; rows: R
       fix_transport: 39, fix_insurance_home: 14, fix_insurance_health: 42,
       fix_groceries: 362, fix_bank_fees: 9, fix_other: 60,
       debt_consumer: 96, debt_overdraft: 120,
-      dis_restaurant: 168, dis_delivery: 122, dis_shopping: 209, dis_leisure: 76,
+      dis_restaurant: 168, dis_delivery: 122, dis_shopping: 209, env_cinema: 76,
       dis_subscriptions: 59, dis_cash: 170, dis_other: 88,
     },
   },
@@ -63,8 +63,8 @@ const MONTHS: { month: string; closed: boolean; mood: 1 | 2 | 3 | 4 | 5; rows: R
       fix_groceries: 342, fix_bank_fees: 6,
       debt_consumer: 96, debt_overdraft: 120,
       sav_emergency: 40,
-      dis_restaurant: 152, dis_delivery: 103, dis_shopping: 126, dis_leisure: 68,
-      dis_subscriptions: 47, dis_cash: 145, dis_gifts: 78, dis_other: 86,
+      dis_restaurant: 152, dis_delivery: 103, dis_shopping: 126, env_cinema: 68,
+      dis_subscriptions: 47, dis_cash: 145, env_birthdays: 78, dis_other: 86,
     },
   },
   {
@@ -79,8 +79,8 @@ const MONTHS: { month: string; closed: boolean; mood: 1 | 2 | 3 | 4 | 5; rows: R
       fix_groceries: 330, fix_bank_fees: 2, fix_other: 66,
       debt_consumer: 96, debt_overdraft: 60,
       sav_emergency: 90,
-      dis_restaurant: 136, dis_delivery: 87, dis_shopping: 85, dis_leisure: 66,
-      dis_subscriptions: 39, dis_cash: 118, dis_travel: 150, dis_other: 92,
+      dis_restaurant: 136, dis_delivery: 87, dis_shopping: 85, env_cinema: 66,
+      dis_subscriptions: 39, dis_cash: 118, env_lodging: 150, dis_other: 92,
     },
   },
   {
@@ -94,8 +94,8 @@ const MONTHS: { month: string; closed: boolean; mood: 1 | 2 | 3 | 4 | 5; rows: R
       fix_groceries: 318, fix_other: 60,
       debt_consumer: 96,
       sav_emergency: 150, sav_home: 100,
-      dis_restaurant: 130, dis_delivery: 66, dis_shopping: 104, dis_leisure: 75,
-      dis_subscriptions: 31, dis_cash: 96, dis_travel: 100, dis_gifts: 95, dis_other: 90,
+      dis_restaurant: 130, dis_delivery: 66, dis_shopping: 104, env_cinema: 75,
+      dis_subscriptions: 31, dis_cash: 96, env_lodging: 100, env_birthdays: 95, dis_other: 90,
     },
   },
   {
@@ -110,8 +110,8 @@ const MONTHS: { month: string; closed: boolean; mood: 1 | 2 | 3 | 4 | 5; rows: R
       // 430 € de soins dentaires laissés à charge : l'épargne saute ce mois-ci.
       fix_other: 430,
       debt_consumer: 96,
-      dis_restaurant: 118, dis_delivery: 77, dis_shopping: 58, dis_leisure: 54,
-      dis_subscriptions: 41, dis_cash: 82, dis_travel: 120, dis_gifts: 55, dis_other: 88,
+      dis_restaurant: 118, dis_delivery: 77, dis_shopping: 58, env_cinema: 54,
+      dis_subscriptions: 41, dis_cash: 82, env_lodging: 120, env_birthdays: 55, dis_other: 88,
     },
   },
   {
@@ -126,8 +126,8 @@ const MONTHS: { month: string; closed: boolean; mood: 1 | 2 | 3 | 4 | 5; rows: R
       fix_groceries: 307,
       debt_consumer: 96,
       sav_emergency: 180, sav_home: 150,
-      dis_restaurant: 124, dis_delivery: 58, dis_shopping: 83, dis_leisure: 90,
-      dis_subscriptions: 24, dis_cash: 70, dis_travel: 100, dis_gifts: 50, dis_other: 82,
+      dis_restaurant: 124, dis_delivery: 58, dis_shopping: 83, env_cinema: 90,
+      dis_subscriptions: 24, dis_cash: 70, env_lodging: 100, env_birthdays: 50, dis_other: 82,
     },
   },
   {
@@ -142,8 +142,8 @@ const MONTHS: { month: string; closed: boolean; mood: 1 | 2 | 3 | 4 | 5; rows: R
       fix_groceries: 268,
       debt_consumer: 96,
       sav_emergency: 100, sav_home: 100,
-      dis_travel: 380, dis_restaurant: 152, dis_delivery: 64, dis_shopping: 88,
-      dis_leisure: 92, dis_subscriptions: 24, dis_cash: 86, dis_gifts: 70, dis_other: 87,
+      env_lodging: 380, dis_restaurant: 152, dis_delivery: 64, dis_shopping: 88,
+      env_cinema: 92, dis_subscriptions: 24, dis_cash: 86, env_birthdays: 70, dis_other: 87,
     },
   },
   {
@@ -160,8 +160,8 @@ const MONTHS: { month: string; closed: boolean; mood: 1 | 2 | 3 | 4 | 5; rows: R
       fix_transport: 39, fix_insurance_home: 14, fix_insurance_health: 42,
       fix_groceries: 280,
       sav_emergency: 200, sav_home: 160,
-      dis_restaurant: 130, dis_delivery: 32, dis_shopping: 82, dis_leisure: 85,
-      dis_subscriptions: 34, dis_cash: 45, dis_gifts: 35,
+      dis_restaurant: 130, dis_delivery: 32, dis_shopping: 82, env_cinema: 85,
+      dis_subscriptions: 34, dis_cash: 45, env_birthdays: 35,
     },
   },
 ]
@@ -183,7 +183,7 @@ const LINE_DETAILS: Record<string, Record<string, { tagIds?: string[]; oneOff?: 
     fix_other: { oneOff: true, tagIds: ['tag_sante'], note: 'Couronne dentaire' },
   },
   '2026-07': {
-    dis_travel: { oneOff: true, tagIds: ['tag_bretagne'], note: 'Location + train' },
+    env_lodging: { oneOff: true, tagIds: ['tag_bretagne'], note: 'Location + train' },
     dis_restaurant: { tagIds: ['tag_bretagne'] },
   },
   '2026-08': {
@@ -305,7 +305,7 @@ export const MOCK_CHALLENGE_PROGRESS: never[] = []
 export const MOCK_PLANNED: PlannedItem[] = [
   { id: 'plan_1', label: 'Loyer', categoryId: 'fix_housing', amount: 745, day: 2, recurrence: 'monthly' },
   { id: 'plan_2', label: 'Versement fonds d’urgence', categoryId: 'sav_emergency', amount: 200, day: 3, recurrence: 'monthly' },
-  { id: 'plan_3', label: 'Anniversaire de maman', categoryId: 'dis_gifts', amount: 45, day: 12, recurrence: 'once', month: '2026-10' },
+  { id: 'plan_3', label: 'Anniversaire de maman', categoryId: 'env_birthdays', amount: 45, day: 12, recurrence: 'once', month: '2026-10' },
   { id: 'plan_4', label: 'Assurance habitation (échéance annuelle)', categoryId: 'fix_insurance_home', amount: 168, day: 5, recurrence: 'once', month: '2026-11' },
 ]
 

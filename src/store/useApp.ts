@@ -374,7 +374,7 @@ export const useApp = create<AppState>()(
           {} as Record<string, number>,
         )
         const reste =
-          (totals.income ?? 0) - (totals.fixed ?? 0) - (totals.debt ?? 0) - (totals.saving ?? 0) - (totals.discretionary ?? 0)
+          (totals.income ?? 0) - (totals.charge ?? 0) - (totals.debt ?? 0) - (totals.saving ?? 0) - (totals.envelope ?? 0)
         if (reste > 0) {
           const suivant = addMonths(month, 1)
           get().ensureMonth(suivant)

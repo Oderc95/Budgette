@@ -62,7 +62,7 @@ for (const budget of MOCK_BUDGETS) {
       `  reste à vivre ${String(Math.round(s.livingAllowance)).padStart(4)} €` +
       `  fin de mois ${String(Math.round(s.endOfMonth)).padStart(4)} €` +
       `  épargne ${String(Math.round(s.savingRate * 100)).padStart(2)} %` +
-      `  charges ${Math.round(s.fixedRate * 100)} %`,
+      `  charges ${Math.round(s.chargeRate * 100)} %`,
   )
 }
 

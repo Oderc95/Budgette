@@ -43,8 +43,8 @@ export function EcartAnnuel({ annee }: { annee: number }) {
       court: MOIS_COURTS[index],
       saisi: Boolean(budget?.lines.some((l) => l.amount > 0)),
       note: budget?.note,
-      prevu: prevu.fixed,
-      reel: summarize(budget, key).totals.fixed,
+      prevu: prevu.charge,
+      reel: summarize(budget, key).totals.charge,
       aPrevision: aUnePrevision(prevu),
     }
   })

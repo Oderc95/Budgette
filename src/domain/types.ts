@@ -7,16 +7,56 @@
  * « reste fin de mois », les deux chiffres que l'utilisateur regarde vraiment.
  */
 
-/** Les cinq flux qui composent un mois. */
-export type Flow = 'income' | 'fixed' | 'debt' | 'saving' | 'discretionary'
+/**
+ * Les six postes qui composent un mois, dans l'ordre du cahier des charges.
+ *
+ * `Flow` garde son nom de type pour ne pas réécrire tout le code existant,
+ * mais c'est bien ce que le cahier des charges appelle un « poste ».
+ *
+ * - `charge` : charges et échéances, ce qui tombe à date fixe.
+ * - `envelope` : enveloppes de dépenses, une dotation que les dépenses du
+ *   mois consomment.
+ * - `provision` : une dépense à venir qu'on met de côté d'avance. Elle se
+ *   distingue de l'épargne : l'épargne construit un patrimoine, la provision
+ *   attend une facture connue.
+ */
+export type Flow = 'income' | 'charge' | 'envelope' | 'debt' | 'provision' | 'saving'
 
 /** Teinte sémantique associée à un flux ou une catégorie. */
 export type Tone = 'brand' | 'mint' | 'indigo' | 'berry' | 'amber' | 'orchid'
+
+/**
+ * Famille de catégories, telle que la planche remise avec le cahier des
+ * charges les organise. Elle ne sert qu'au classement et à la recherche : un
+ * poste reste rattaché à son propre flux du mois.
+ */
+export type Family =
+  | 'revenus'
+  | 'logement'
+  | 'services'
+  | 'alimentation'
+  | 'animaux'
+  | 'menage'
+  | 'vetements'
+  | 'sante'
+  | 'assurances'
+  | 'voyages'
+  | 'loisirs'
+  | 'cadeaux'
+  | 'education'
+  | 'enfants'
+  | 'transport'
+  | 'dettes'
+  | 'epargne'
+  | 'divers'
+  | 'prevoyance'
 
 export interface Category {
   id: string
   label: string
   flow: Flow
+  /** Famille d'appartenance, pour le classement du sélecteur. */
+  family: Family
   /** Nom d'icône lucide, résolu à l'affichage. */
   icon: string
   /** Repère pour l'utilisateur au moment de la saisie. */
