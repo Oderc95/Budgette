@@ -339,6 +339,28 @@ export const MOCK_PROFILE: Profile = {
     privacyAcceptedAt: '2026-01-05T18:40:00.000Z',
     analyticsOptIn: false,
   },
+  /*
+   * Configuration de Camille, telle que le questionnaire d'arrivée l'aurait
+   * enregistrée. Sans elle, le compte de démonstration afficherait « compléter
+   * mon profil » — et la synthèse du profil, que ce compte existe pour
+   * montrer, resterait invisible.
+   */
+  setup: {
+    ageRange: '26-39 ans',
+    scope: 'foyer',
+    childrenCount: 2,
+    incomeKinds: ['salaire', 'independant'],
+    incomeStability: 'mixte',
+    chargeFamilies: ['logement', 'services', 'telecom', 'assurances'],
+    expenseFamilies: ['alimentation', 'transport', 'loisirs', 'education'],
+    rhythm: 'hebdomadaire',
+    moment: 'Dimanche soir',
+    presentation: 'anticipation',
+    country: 'FR',
+    taxEstimate: true,
+    sharing: 'prorata',
+    completedAt: '2026-01-05T18:52:00.000Z',
+  },
 }
 
 export const MOCK_UNLOCKED: UnlockedBadge[] = [

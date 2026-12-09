@@ -66,9 +66,23 @@ jobs:
       - name: Synchronise le projet Android
         run: npx cap sync android
 
+      # Gradle va chercher ses greffons sur Maven Central et sur le portail
+      # Gradle, qui répondent parfois « 429 Too Many Requests » aux exécuteurs
+      # partagés. L'échec est transitoire et n'a rien à voir avec le code :
+      # trois tentatives espacées suffisent, et évitent de faire échouer une
+      # proposition de modification pour un hoquet de dépôt distant.
       - name: Construit l'APK
-        run: ./gradlew assembleDebug --no-daemon
         working-directory: android
+        run: |
+          for tentative in 1 2 3; do
+            if ./gradlew assembleDebug --no-daemon; then
+              exit 0
+            fi
+            echo "::warning::Construction échouée (tentative $tentative/3), nouvelle tentative dans $((tentative * 30)) s"
+            sleep $((tentative * 30))
+          done
+          echo "::error::La construction a échoué trois fois de suite."
+          exit 1
 
       # Nom explicite : c'est celui que verra la personne qui l'installe.
       - name: Renomme l'APK

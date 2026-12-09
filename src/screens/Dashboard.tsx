@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import clsx from 'clsx'
@@ -11,6 +11,8 @@ import { PremiersPas } from '../components/PremiersPas'
 import { PanneauOperation } from '../components/AjouterOperation'
 import { pocketBalance, summarize } from '../domain/budget'
 import { CATEGORY_BY_ID } from '../domain/categories'
+import { libellePoint, prochainPoint } from '../domain/rappel'
+import { programmerRappel } from '../lib/native'
 import { euro, monthKey, monthLabel } from '../lib/format'
 import { useCascade } from '../lib/useCascade'
 
@@ -41,6 +43,20 @@ export function Dashboard() {
 
   const kpiRef = useCascade<HTMLDivElement>(':scope > *', [], { step: 60 })
   const [operation, setOperation] = useState(false)
+
+  /*
+   * Le prochain point budget, tel que le rythme déclaré le place. Il est
+   * annoncé à l'écran et programmé en notification : la phrase seule serait
+   * un pense-bête qu'il faut penser à venir lire.
+   */
+  const point = prochainPoint(profile.setup)
+  // L'instant, et non l'objet `Date` : deux rendus successifs produisent deux
+  // objets différents pour la même date, et reprogrammeraient sans fin.
+  const instantPoint = point?.getTime() ?? null
+  const texteRappel = `C’est le moment de faire le point sur ${monthLabel(month)}.`
+  useEffect(() => {
+    void programmerRappel(instantPoint === null ? null : new Date(instantPoint), texteRappel)
+  }, [instantPoint, texteRappel])
 
   const heure = new Date().getHours()
   const salutation = heure < 12 ? 'Bonjour' : heure < 18 ? 'Bel après-midi' : 'Bonsoir'
@@ -279,10 +295,18 @@ export function Dashboard() {
       </div>
 
       {/* Le rendez-vous du rythme choisi à l'arrivée. */}
-      <p className="flex items-center justify-center gap-2 text-[0.8rem] text-ink-muted">
-        <Icon name="Sprout" size={14} className="text-mint" />
-        Semez aujourd’hui. Récoltez demain.
-      </p>
+      {point ? (
+        <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-center text-[0.82rem] text-ink-soft">
+          <Icon name="Sprout" size={14} className="text-mint" />
+          <span>Votre prochain point budget</span>
+          <span className="font-semibold text-ink">{libellePoint(point)}</span>
+        </p>
+      ) : (
+        <p className="flex items-center justify-center gap-2 text-[0.8rem] text-ink-muted">
+          <Icon name="Sprout" size={14} className="text-mint" />
+          Semez aujourd’hui. Récoltez demain.
+        </p>
+      )}
     </div>
   )
 }

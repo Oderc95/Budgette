@@ -4,7 +4,12 @@ import { STRATEGIES, STRATEGY_BY_ID } from '../domain/strategy'
 import { Button, Card, CardHeader, Chip, Progress } from '../components/ui/primitives'
 import { completude, premiersPas } from '../domain/progression'
 import { Icon } from '../components/Icon'
-import { dateLabel } from '../lib/format'
+import { Avatar } from '../components/Avatar'
+import { EMBLEMES } from '../lib/emblemes'
+import { CATEGORY_BY_ID } from '../domain/categories'
+import { estimerImpot } from '../domain/impot'
+import type { Setup } from '../domain/types'
+import { dateLabel, euro } from '../lib/format'
 
 const THEMES: { value: ThemeChoice; label: string; icon: string }[] = [
   { value: 'system', label: 'Système', icon: 'Monitor' },
@@ -29,10 +34,30 @@ export function ProfileScreen() {
   const pushToast = useApp((s) => s.pushToast)
   const setStrategy = useApp((s) => s.setStrategy)
   const setDisplayName = useApp((s) => s.setDisplayName)
+  const setAvatar = useApp((s) => s.setAvatar)
   const petitsDefis = useApp((s) => s.petitsDefis)
   const setPetitsDefis = useApp((s) => s.setPetitsDefis)
-  const setup = profile.setup
   const budgets = useApp((s) => s.budgets)
+  const setup = profile.setup
+
+  /*
+   * Revenu annuel estimé pour le calcul de l'impôt : la moyenne mensuelle des
+   * mois saisis, ramenée à douze. Les mois à zéro sont écartés — ils tirent
+   * la moyenne vers le bas sans rien dire du revenu réel —, et le report de
+   * fin de mois aussi : ce n'est pas un revenu, c'est de l'argent déjà gagné
+   * le mois d'avant.
+   */
+  const moisAvecRevenu = budgets
+    .map((b) =>
+      b.lines
+        .filter((l) => l.categoryId !== 'inc_carryover' && CATEGORY_BY_ID[l.categoryId]?.flow === 'income')
+        .reduce((somme, l) => somme + l.amount, 0),
+    )
+    .filter((total) => total > 0)
+  const revenuAnnuel =
+    moisAvecRevenu.length > 0
+      ? Math.round((moisAvecRevenu.reduce((a, b) => a + b, 0) / moisAvecRevenu.length) * 12)
+      : 0
   const goals = useApp((s) => s.goals)
   const activeMonth = useApp((s) => s.activeMonth)
   const strategyId = profile.strategyId
@@ -55,9 +80,7 @@ export function ProfileScreen() {
           <CardHeader title="Votre compte" icon="Users" tone="mint" />
           <div className="px-5 pb-5">
             <div className="flex items-center gap-4">
-              <span className="grid size-14 place-items-center rounded-2xl bg-brand text-xl font-bold text-on-accent">
-                {(profile.displayName.slice(0, 1) || '?').toUpperCase()}
-              </span>
+              <Avatar avatar={profile.avatar} displayName={profile.displayName} size={56} className="rounded-2xl" />
               <div className="min-w-0 flex-1">
                 {/*
                   Le nom se modifie sur place. C'est le seul champ du compte que
@@ -80,6 +103,40 @@ export function ProfileScreen() {
                     Depuis le {dateLabel(profile.createdAt)}
                   </Chip>
                 </p>
+              </div>
+            </div>
+
+            {/* Emblème : facultatif, et sans téléversement. */}
+            <div className="mt-4">
+              <p className="text-[0.8rem] font-semibold text-ink-soft">Votre emblème</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => setAvatar(undefined)}
+                  aria-pressed={!profile.avatar}
+                  aria-label="Utiliser mon initiale"
+                  className={clsx(
+                    'grid size-10 place-items-center rounded-full border-2 transition',
+                    !profile.avatar ? 'border-brand' : 'border-transparent hover:border-line-strong',
+                  )}
+                >
+                  <Avatar displayName={profile.displayName} size={34} />
+                </button>
+                {EMBLEMES.map((embleme) => (
+                  <button
+                    key={embleme.id}
+                    type="button"
+                    onClick={() => setAvatar(embleme.id)}
+                    aria-pressed={profile.avatar === embleme.id}
+                    aria-label={`Emblème ${embleme.id}`}
+                    className={clsx(
+                      'grid size-10 place-items-center rounded-full border-2 transition',
+                      profile.avatar === embleme.id ? 'border-brand' : 'border-transparent hover:border-line-strong',
+                    )}
+                  >
+                    <Avatar avatar={embleme.id} displayName={profile.displayName} size={34} />
+                  </button>
+                ))}
               </div>
             </div>
 
@@ -161,21 +218,7 @@ export function ProfileScreen() {
                   <Ligne terme="Présentation" definition={PRESENTATION_LABEL[setup.presentation]} />
                 </dl>
 
-                <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface-2 p-3.5">
-                  <span className="min-w-0">
-                    <span className="block text-[0.86rem] font-semibold text-ink">
-                      Estimation de l’impôt sur le revenu
-                    </span>
-                    <span className="block text-[0.74rem] leading-snug text-ink-muted">
-                      {setup.taxEstimate
-                        ? 'Activée — estimation indicative, jamais un calcul fiscal officiel.'
-                        : 'Désactivée. Activez-la pour obtenir une estimation personnalisée.'}
-                    </span>
-                  </span>
-                  <Chip tone={setup.taxEstimate ? 'mint' : 'indigo'} icon={setup.taxEstimate ? 'Check' : 'Info'}>
-                    {setup.taxEstimate ? 'Activée' : 'Inactive'}
-                  </Chip>
-                </div>
+                <EstimationFiscale setup={setup} revenuAnnuel={revenuAnnuel} />
               </>
             ) : (
               <p className="text-[0.86rem] leading-relaxed text-ink-soft">
@@ -382,4 +425,89 @@ const PRESENTATION_LABEL: Record<string, string> = {
   essentiel: 'Essentiel',
   anticipation: 'Anticipation',
   detail: 'Détail',
+}
+
+/**
+ * Estimation de l'impôt sur le revenu.
+ *
+ * Elle n'apparaît que si l'utilisateur l'a demandée et que l'application
+ * dispose d'un revenu à estimer. Chaque mention répète ce qu'elle est — une
+ * estimation indicative — parce qu'un chiffre affiché sans réserve finit
+ * toujours par être pris pour un montant dû.
+ */
+function EstimationFiscale({ setup, revenuAnnuel }: { setup: Setup; revenuAnnuel: number }) {
+  if (!setup.taxEstimate) {
+    return (
+      <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface-2 p-3.5">
+        <span className="min-w-0">
+          <span className="block text-[0.86rem] font-semibold text-ink">
+            Estimation de l’impôt sur le revenu
+          </span>
+          <span className="block text-[0.74rem] leading-snug text-ink-muted">
+            Désactivée. Vous pouvez l’activer en modifiant votre profil.
+          </span>
+        </span>
+        <Chip tone="indigo" icon="Info">
+          Inactive
+        </Chip>
+      </div>
+    )
+  }
+
+  if (revenuAnnuel <= 0) {
+    return (
+      <div className="mt-4 rounded-2xl border border-amber/30 bg-amber-soft p-3.5">
+        <p className="text-[0.86rem] font-semibold text-ink">Estimation de l’impôt sur le revenu</p>
+        <p className="mt-1 text-[0.78rem] leading-snug text-ink-soft">
+          Saisissez vos revenus dans « Mon mois » : l’estimation s’appuie sur ce que vous déclarez,
+          elle n’a rien à calculer pour l’instant.
+        </p>
+      </div>
+    )
+  }
+
+  const estimation = estimerImpot({
+    revenuAnnuel,
+    couple: setup.scope === 'foyer',
+    enfants: setup.childrenCount,
+  })
+
+  return (
+    <div className="mt-4 rounded-2xl border border-line bg-surface-2 p-3.5">
+      <p className="flex items-center justify-between gap-2">
+        <span className="text-[0.86rem] font-semibold text-ink">Estimation de l’impôt sur le revenu</span>
+        <Chip tone="mint" icon="Check">
+          Activée
+        </Chip>
+      </p>
+
+      <p className="tabular mt-2 font-display text-[1.9rem] leading-none text-brand-deep">
+        {euro(estimation.impot)}
+        <span className="ml-1.5 font-sans text-[0.8rem] font-normal text-ink-muted">par an</span>
+      </p>
+
+      <dl className="mt-3 flex flex-col divide-y divide-line">
+        <Ligne terme="Revenu annuel retenu" definition={euro(revenuAnnuel)} />
+        <Ligne
+          terme="Après abattement de 10 %"
+          definition={euro(estimation.revenuImposable)}
+        />
+        <Ligne terme="Parts fiscales" definition={String(estimation.parts).replace('.', ',')} />
+        <Ligne terme="Taux moyen" definition={`${(estimation.tauxMoyen * 100).toFixed(1).replace('.', ',')} %`} />
+        <Ligne terme="Tranche marginale" definition={`${estimation.tauxMarginal * 100} %`} />
+        {estimation.plafonnementApplique > 0 && (
+          <Ligne
+            terme="Plafonnement du quotient familial"
+            definition={`+ ${euro(estimation.plafonnementApplique)}`}
+          />
+        )}
+      </dl>
+
+      <p className="mt-3 text-[0.72rem] leading-snug text-ink-muted">
+        Estimation indicative, sur le barème des revenus 2025. Elle applique le barème progressif et
+        le quotient familial, rien d’autre : ni crédits et réductions d’impôt, ni décote, ni revenus
+        fonciers, ni frais réels. Elle ne remplace pas le simulateur officiel des impôts.
+      </p>
+    </div>
+  )
 }

@@ -10,6 +10,7 @@ import { levelFromXp, stageForLevel, GROWTH_STAGES, seasonForMonth } from '../do
 import { Ambient, Progress } from './ui/primitives'
 import { Logo } from './Logo'
 import { Mascot } from './Mascot'
+import { Avatar } from './Avatar'
 import { useCascade } from '../lib/useCascade'
 import { monthKey } from '../lib/format'
 import { reglerBarresSysteme } from '../lib/native'
@@ -285,9 +286,7 @@ export function Layout() {
               )
             }
           >
-            <span className="grid size-8 place-items-center rounded-full bg-brand text-[0.8rem] font-bold text-on-accent">
-              {name.slice(0, 1).toUpperCase()}
-            </span>
+            <Avatar avatar={profile.avatar} displayName={name} size={32} />
             <span className="min-w-0">
               <span className="block truncate text-[0.85rem] font-semibold leading-tight text-ink">{name}</span>
               <span className="flex items-center gap-1 text-[0.72rem] text-ink-muted">
@@ -334,10 +333,10 @@ export function Layout() {
             )}
             <NavLink
               to="/profil"
-              className="grid size-9 place-items-center rounded-full bg-brand text-[0.85rem] font-bold text-on-accent"
+              className="grid size-9 shrink-0 place-items-center rounded-full"
               aria-label="Profil"
             >
-              {name.slice(0, 1).toUpperCase()}
+              <Avatar avatar={profile.avatar} displayName={name} size={36} />
             </NavLink>
           </div>
         </header>

@@ -19,13 +19,18 @@
 - [x] Profil : synthèse de la configuration, interrupteur des petits défis
 - [x] Navigation ramenée à cinq destinations
 - [x] Opérations datées, avec recherche par synonymes
+- [x] Estimation de l'impôt sur le revenu : barème progressif et quotient familial
+- [x] Rappel du point budget, affiché et programmé en notification locale
+- [x] Emblème de profil, facultatif
 
-Reste de la phase, non livré :
+Limites connues, assumées à ce stade :
 
-- [ ] Les opérations consomment l'enveloppe plutôt que de s'y ajouter
-- [ ] Calcul de l'estimation de l'impôt sur le revenu (le réglage existe, pas le calcul)
-- [ ] Avatar de profil
-- [ ] Rappel à l'heure du moment préféré
+- Le barème de l'impôt vient de sources privées concordantes, pas du Journal
+  officiel. À confirmer sur impots.gouv.fr, et à revaloriser chaque année.
+- L'estimation ignore crédits et réductions d'impôt, décote, revenus fonciers
+  et frais réels. Elle donne un ordre de grandeur, pas un montant dû.
+- Une opération augmente le montant de sa ligne ; la ligne reste la source des
+  totaux. Modifier la ligne à la main ne rétroagit pas sur le journal.
 
 ## Phase 1 — Prototype d'interface *(livrée)*
 
