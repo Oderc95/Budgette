@@ -189,7 +189,9 @@ const initial = () => ({
   friends: MOCK_FRIENDS,
   groups: MOCK_GROUPS,
   planned: MOCK_PLANNED,
-  petitsDefis: true,
+  // Éteint par défaut : le cahier des charges décrit cinq destinations, et
+  // les petits défis sont une option à activer, pas le réglage d'usine.
+  petitsDefis: false,
   bilan: null as Bilan | null,
 })
 

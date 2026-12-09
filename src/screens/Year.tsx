@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import clsx from 'clsx'
 import { useApp } from '../store/useApp'
 import { EcartAnnuel } from '../components/EcartAnnuel'
+import { RepartitionAnnuelle } from '../components/RepartitionAnnuelle'
 import { CATEGORIES, CATEGORY_BY_ID, FLOW_META } from '../domain/categories'
 import { summarize } from '../domain/budget'
 import type { MonthKey, PlannedItem } from '../domain/types'
@@ -95,9 +96,11 @@ export function Year() {
         </div>
       </header>
 
-      {/* Le récap annuel, en trois chiffres */}
-      {/* L'écart aux prévisions, avant le détail mois par mois : c'est la
-          lecture d'ensemble qu'on vient chercher sur cet écran. */}
+      {/* La répartition des revenus cumulés, puis l'écart aux prévisions :
+          les deux lectures d'ensemble qu'on vient chercher ici, avant le
+          détail mois par mois. */}
+      <RepartitionAnnuelle annee={annee} />
+
       <EcartAnnuel annee={annee} />
 
       <Card>
@@ -150,8 +153,22 @@ export function Year() {
                 >
                   {MOIS_PLEINS[m.index]}
                 </span>
-                {courant && (
-                  <span className="chip bg-brand-soft px-1.5 py-0 text-[0.62rem] text-brand-deep">en cours</span>
+                {/*
+                  Statut explicite, et trois seulement, ceux du cahier des
+                  charges. « En cours » couvre le mois du jour et tout mois
+                  déjà saisi mais pas encore arrêté : un mois rempli qu'on
+                  annoncerait « à préparer » donnerait le sentiment d'avoir
+                  perdu son travail.
+                */}
+                {m.budget?.closed ? (
+                  <span className="chip bg-mint-soft px-1.5 py-0 text-[0.62rem] text-mint-deep">
+                    <Icon name="Check" size={10} />
+                    Clôturé
+                  </span>
+                ) : courant || suivi ? (
+                  <span className="chip bg-brand-soft px-1.5 py-0 text-[0.62rem] text-brand-deep">En cours</span>
+                ) : (
+                  <span className="chip bg-surface-2 px-1.5 py-0 text-[0.62rem] text-ink-muted">À préparer</span>
                 )}
                 <span
                   className="ml-auto grid size-7 shrink-0 place-items-center rounded-lg border border-line text-ink-muted transition group-hover:border-brand group-hover:bg-brand-soft group-hover:text-brand-deep"

@@ -75,9 +75,7 @@ for (const theme of ['light', 'dark']) {
     ['mois', '03-mon-mois'],
     ['annee', '14-mon-annee'],
     ['projets', '04-projets'],
-    ['quetes', '05-quetes'],
     ['objectifs', '06-objectifs'],
-    ['jardin', '11-jardin'],
     ['profil', '07-profil'],
     ['admin', '08-admin'],
   ]
@@ -88,18 +86,11 @@ for (const theme of ['light', 'dark']) {
   }
 
   /*
-    Les quêtes ne se cochent plus : elles se mesurent sur la saisie. On se
-    contente donc de capturer l'écran, après avoir vérifié qu'une quête au
-    moins est bien donnée pour gagnée sur le jeu de démonstration — c'est ce
-    qui prouve que la mesure fonctionne.
+    Quêtes et jardin ne sont plus des destinations par défaut : ils dépendent
+    de la préférence « Afficher de petits défis », éteinte à l'installation.
+    Ils reviendront dans ce parcours quand l'interrupteur existera au profil.
   */
-  await page.goto(`${file}#/quetes`)
-  await page.waitForTimeout(900)
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.waitForSelector('text=Quêtes du mois', { timeout: 15000 })
-  const gagnees = await page.locator('svg.lucide-check').count()
-  if (gagnees === 0) errors.push(`[${theme}] aucune quête mesurée comme gagnée sur le jeu de démonstration`)
-  await page.screenshot({ path: `${OUT}/10-quetes-${theme}.png` })
 
   // Vue mobile
   await page.goto(`${file}#/`)
