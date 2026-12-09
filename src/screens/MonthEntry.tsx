@@ -101,6 +101,14 @@ export function MonthEntry() {
   const repartition = repartitionPrevue(budget)
   const prevuParPoste = plannedTotalsByFlow(budget)
 
+  /*
+   * Reste à vivre, tel qu'il apparaît dans la liste : ce qui reste une fois
+   * déduits les postes affichés avant lui — charges, enveloppes, dettes. Il
+   * suit la vue, sinon le repère contredirait les chiffres au-dessus de lui.
+   */
+  const source = vue === 'prevu' ? prevuParPoste : summary.totals
+  const resteAVivre = source.income - source.charge - source.envelope - source.debt
+
   function copyPrevious() {
     if (!previous || locked) return
     ensureMonth(month)
@@ -382,7 +390,8 @@ export function MonthEntry() {
           ).length
 
           return (
-            <Card key={flow}>
+            <Fragment key={flow}>
+            <Card>
               <button
                 type="button"
                 onClick={() => setOpenFlow(isOpen ? null : flow)}
@@ -736,6 +745,34 @@ export function MonthEntry() {
                 )}
               </AnimatePresence>
             </Card>
+
+            {/*
+              Deux repères, aux deux endroits où l'on a besoin de savoir où
+              l'on en est. Après les dettes, parce que tout ce qui précède est
+              subi : c'est à partir de là qu'on choisit. Après l'épargne,
+              parce que c'est le dernier mot du mois.
+            */}
+            {flow === 'debt' && (
+              <SousTotal
+                label="Reste à vivre"
+                detail="Une fois charges, enveloppes et dettes déduites"
+                valeur={resteAVivre}
+                tone="brand"
+              />
+            )}
+            {flow === 'saving' && (
+              <SousTotal
+                label={vue === 'prevu' ? 'Reste à répartir' : 'Reste estimé en fin de mois'}
+                detail={
+                  vue === 'prevu'
+                    ? 'Ce que votre budget n’a pas encore affecté'
+                    : 'Une fois tout ce qui est prévu honoré'
+                }
+                valeur={vue === 'prevu' ? repartition.resteARepartir : summary.endOfMonth}
+                tone="mint"
+              />
+            )}
+            </Fragment>
           )
         })}
       </div>
@@ -881,6 +918,46 @@ export function MonthEntry() {
           </motion.div>
         )}
       </AnimatePresence>
+    </div>
+  )
+}
+
+/**
+ * Sous-total, posé entre deux postes de la liste.
+ *
+ * Une colonne de postes ne dit pas ce qu'il reste : il faut faire la
+ * soustraction de tête. Deux repères la font à la place — ce qui reste une
+ * fois l'obligatoire couvert, et ce qui reste une fois tout passé.
+ *
+ * Il est volontairement plus visible qu'une ligne de poste : c'est un
+ * résultat, pas une saisie.
+ */
+function SousTotal({
+  label,
+  detail,
+  valeur,
+  tone,
+}: {
+  label: string
+  detail: string
+  valeur: number
+  tone: 'brand' | 'mint' | 'berry'
+}) {
+  // Un reste négatif se dit en rouge, quel que soit le ton demandé : c'est la
+  // seule information qui doit traverser la mise en page.
+  const teinte = valeur < 0 ? TONE.berry : TONE[tone]
+  return (
+    <div className={clsx('flex items-center gap-3 rounded-2xl border-2 px-4 py-3.5', teinte.bg, teinte.border)}>
+      <span className={clsx('grid size-9 shrink-0 place-items-center rounded-xl bg-surface', teinte.deep)}>
+        <Icon name={valeur < 0 ? 'AlertCircle' : 'Scale'} size={17} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-display text-[1rem] leading-tight text-ink">{label}</span>
+        <span className="block text-[0.72rem] leading-snug text-ink-muted">{detail}</span>
+      </span>
+      <span className={clsx('tabular shrink-0 font-display text-[1.35rem] leading-none', teinte.deep)}>
+        {euroSigned(valeur)}
+      </span>
     </div>
   )
 }

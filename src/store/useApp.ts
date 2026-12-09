@@ -165,6 +165,11 @@ interface AppState {
   ) => void
   /** Retire un projet. La réserve de sécurité ne se supprime pas. */
   removeProject: (pocketId: string) => void
+  /** Renomme un projet, change sa cible ou son échéance. */
+  updateProject: (
+    pocketId: string,
+    patch: Partial<Pick<SavingsPocket, 'label' | 'target' | 'deadline' | 'icon' | 'tone'>>,
+  ) => void
   addTag: (tag: Tag) => void
   setLineDetails: (
     month: MonthKey,
@@ -713,6 +718,11 @@ export const useApp = create<AppState>()(
               },
         )
       },
+
+      updateProject: (pocketId, patch) =>
+        set((state) => ({
+          pockets: state.pockets.map((p) => (p.id === pocketId ? { ...p, ...patch } : p)),
+        })),
 
       removeProject: (pocketId) =>
         set((state) => ({
