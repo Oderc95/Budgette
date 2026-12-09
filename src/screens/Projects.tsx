@@ -20,10 +20,14 @@ import { euro, monthLabel } from '../lib/format'
  * courantes ». Rien de ce qui s'affiche ici n'est une dépense : ce sont des
  * sommes qui existent toujours, simplement affectées.
  *
- * Trois actions, pas une de plus : créer un projet, ajouter une somme,
- * enregistrer une utilisation. Le détail d'un projet retrace les deux
- * derniers — une épargne dont on ne voit pas les retraits est une épargne
- * qu'on cesse de croire.
+ * Trois actions, pas une de plus : créer un projet, y ajouter une somme, en
+ * retirer une. Le détail retrace les deux dernières — une épargne dont on ne
+ * voit pas les retraits est une épargne qu'on cesse de croire.
+ *
+ * « Enregistrer une utilisation » était le libellé d'origine : exact, et
+ * incompréhensible. « Retirer une somme » dit le geste, et fait pendant à
+ * « Ajouter une somme » — deux boutons qui se répondent se comprennent sans
+ * qu'on les explique.
  */
 
 /** Modèles de projet proposés à la création, pour éviter la page blanche. */
@@ -252,7 +256,7 @@ export function Projects() {
                       setNote('')
                     }}
                   >
-                    Enregistrer une utilisation
+                    Retirer une somme
                   </Button>
                   <Button
                     size="sm"
@@ -381,7 +385,7 @@ export function Projects() {
                         <p className="text-[0.85rem] font-semibold text-ink">
                           {mouvement.kind === 'ajout'
                             ? `Ajouter une somme à « ${projet.label} »`
-                            : `Reprendre une somme sur « ${projet.label} »`}
+                            : `Retirer une somme de « ${projet.label} »`}
                         </p>
                         <div className="mt-2.5 flex flex-wrap gap-2">
                           <label className="relative min-w-[8rem] flex-1">
@@ -432,10 +436,10 @@ export function Projects() {
                       className="overflow-hidden"
                     >
                       <div className="mt-3 border-t border-line pt-3">
-                        <p className="eyebrow mb-2">Ajouts et utilisations</p>
+                        <p className="eyebrow mb-2">Versements et retraits</p>
                         {mouvements.length === 0 ? (
                           <p className="text-[0.8rem] leading-snug text-ink-muted">
-                            Aucun mouvement enregistré depuis cet écran. Ce projet est alimenté par la ligne
+                            Aucun versement ni retrait depuis cet écran. Ce projet est alimenté par la ligne
                             d’épargne de « Mon mois ».
                           </p>
                         ) : (
@@ -455,7 +459,7 @@ export function Projects() {
                                 </span>
                                 <span className="min-w-0 flex-1">
                                   <span className="block text-[0.84rem] font-medium leading-snug text-ink">
-                                    {m.note ?? (m.kind === 'ajout' ? 'Versement' : 'Utilisation')}
+                                    {m.note ?? (m.kind === 'ajout' ? 'Versement' : 'Retrait')}
                                   </span>
                                   <span className="block text-[0.7rem] text-ink-muted">
                                     {new Date(m.date).toLocaleDateString('fr-FR', {
@@ -481,8 +485,8 @@ export function Projects() {
 
                         {(projet.movements?.length ?? 0) > 0 && (
                           <p className="tabular mt-2 text-[0.76rem] text-ink-muted">
-                            Solde des mouvements : {euro(movementsBalance(projet))} · le reste vient des lignes
-                            d’épargne de vos mois.
+                            Versements moins retraits : {euro(movementsBalance(projet))} · le reste vient des
+                            lignes d’épargne de vos mois.
                           </p>
                         )}
 

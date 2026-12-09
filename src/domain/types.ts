@@ -176,9 +176,12 @@ export interface MonthBudget {
 }
 
 /**
- * Mouvement sur un projet : un ajout, ou une utilisation de la somme mise de
+ * Mouvement sur un projet : un versement, ou un retrait de la somme mise de
  * côté. Le cahier des charges demande les deux, et que le détail du projet
  * « retrouve les ajouts et les utilisations ».
+ *
+ * `kind` garde ses deux valeurs d'origine : les renommer n'apporterait rien
+ * au code et casserait les données déjà enregistrées.
  */
 export interface ProjectMovement {
   id: string
@@ -211,7 +214,7 @@ export interface SavingsPocket {
   deadline?: MonthKey
   /** La réserve de sécurité passe avant les autres, et le dit. */
   priority?: boolean
-  /** Ajouts et utilisations enregistrés depuis l'écran Projets. */
+  /** Versements et retraits enregistrés depuis l'écran Projets. */
   movements?: ProjectMovement[]
 }
 

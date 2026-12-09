@@ -2,7 +2,15 @@ import { Fragment, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import clsx from 'clsx'
 import { useApp } from '../store/useApp'
-import { CATEGORIES, CATEGORY_BY_ID, FLOW_META, FLOW_ORDER, categoriesOf } from '../domain/categories'
+import {
+  CATEGORIES,
+  CATEGORY_BY_ID,
+  FAMILY_META,
+  FAMILY_ORDER,
+  FLOW_META,
+  FLOW_ORDER,
+  categoriesOf,
+} from '../domain/categories'
 import {
   plannedTotalsByFlow,
   pocketBalance,
@@ -731,11 +739,22 @@ export function MonthEntry() {
                               }}
                             >
                               <option value="">Choisir…</option>
-                              {disponibles.map((category) => (
-                                <option key={category.id} value={category.id}>
-                                  {category.label}
-                                </option>
-                              ))}
+                              {/* Groupés par famille : une liste à plat de
+                                  plusieurs dizaines d'entrées ne se parcourt
+                                  pas. */}
+                              {FAMILY_ORDER.map((famille) => {
+                                const postes = disponibles.filter((c) => c.family === famille)
+                                if (postes.length === 0) return null
+                                return (
+                                  <optgroup key={famille} label={FAMILY_META[famille].label}>
+                                    {postes.map((category) => (
+                                      <option key={category.id} value={category.id}>
+                                        {category.label}
+                                      </option>
+                                    ))}
+                                  </optgroup>
+                                )
+                              })}
                             </select>
                           </label>
                         </div>

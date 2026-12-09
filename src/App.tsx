@@ -29,7 +29,8 @@ export function App() {
   const profile = useApp((s) => s.profile)
   const activeMonth = useApp((s) => s.activeMonth)
   const petitsDefis = useApp((s) => s.petitsDefis)
-  const ouvertes = sectionsOuvertes({ budgets, goals, profile, activeMonth, petitsDefis })
+  const pockets = useApp((s) => s.pockets)
+  const ouvertes = sectionsOuvertes({ budgets, goals, profile, activeMonth, petitsDefis, pockets })
 
   if (!authenticated) return <SignIn />
   if (!onboarded) return <Setup6 />

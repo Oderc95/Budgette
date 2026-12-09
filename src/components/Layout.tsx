@@ -189,7 +189,7 @@ export function Layout() {
   const profile = useApp((s) => s.profile)
   const activeMonth = useApp((s) => s.activeMonth)
   const petitsDefis = useApp((s) => s.petitsDefis)
-  const ouvertes = sectionsOuvertes({ budgets, goals, profile, activeMonth, petitsDefis })
+  const ouvertes = sectionsOuvertes({ budgets, goals, profile, activeMonth, petitsDefis, pockets })
 
   /*
    * Les quêtes se recalculent après chaque changement de données, où qu'il

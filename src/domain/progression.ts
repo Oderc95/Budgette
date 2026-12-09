@@ -19,8 +19,16 @@ export interface EtatCompte {
   activeMonth: MonthKey
   /** Préférence « Afficher de petits défis », de la sixième étape d'arrivée. */
   petitsDefis?: boolean
-  /** Projets d'épargne ouverts. */
-  pockets?: SavingsPocket[]
+  /**
+   * Projets d'épargne ouverts.
+   *
+   * Obligatoire, et non facultatif : un appelant qui l'oubliait voyait le
+   * troisième premier pas rester éternellement à faire, et affichait une
+   * complétude en désaccord avec celle de l'accueil. C'est exactement la
+   * contradiction que cette fonction existe pour empêcher — le compilateur
+   * la refuse désormais.
+   */
+  pockets: SavingsPocket[]
 }
 
 /** Un mois est « saisi » dès qu'il porte au moins un montant non nul. */
@@ -127,7 +135,7 @@ export function premiersPas(etat: EtatCompte): PremierPas[] {
       hint: 'Une réserve de sécurité, pour commencer.',
       icon: 'Sprout',
       to: '/projets',
-      fait: etat.pockets !== undefined && etat.pockets.length > 0,
+      fait: etat.pockets.length > 0,
     },
     {
       id: 'cloture',

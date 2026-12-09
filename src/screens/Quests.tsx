@@ -22,8 +22,9 @@ export function Quests() {
   const month = useApp((s) => s.activeMonth)
   const ctx = { budgets, month, pockets, goals }
   const [cadence, setCadence] = useState<ChallengeCadence>('monthly')
-  // Les cartes de défis tombent en cascade à chaque changement de cadence.
-  const listeRef = useCascade<HTMLDivElement>('.group', [cadence])
+  const [volet, setVolet] = useState<'restantes' | 'gagnees'>('restantes')
+  // Les cartes de défis tombent en cascade à chaque changement de liste.
+  const listeRef = useCascade<HTMLDivElement>('.group', [cadence, volet])
 
   const season = seasonForMonth(monthKey(new Date()))
   const level = levelFromXp(profile.xp)
@@ -37,13 +38,23 @@ export function Quests() {
    * quêtes que la stratégie met en avant. Les quêtes déjà gagnées descendent :
    * elles ne demandent plus rien.
    */
-  const list = CHALLENGES.filter((c) => c.cadence === cadence).sort((a, b) => {
-    const aFait = estReussie(a, mesurer(a, ctx), ctx) ? 1 : 0
-    const bFait = estReussie(b, mesurer(b, ctx), ctx) ? 1 : 0
+  /*
+   * Les quêtes du rythme choisi, partagées en deux : ce qui reste, ce qui est
+   * gagné. Celles que la stratégie met en avant passent devant, puis les
+   * moins chères en expérience — on commence par ce qui est à portée.
+   */
+  const duRythme = CHALLENGES.filter((c) => c.cadence === cadence).sort((a, b) => {
     const aMisEnAvant = featured.has(a.id) ? 0 : 1
     const bMisEnAvant = featured.has(b.id) ? 0 : 1
-    return aFait - bFait || aMisEnAvant - bMisEnAvant || a.xp - b.xp
+    return aMisEnAvant - bMisEnAvant || a.xp - b.xp
   })
+  const gagnees = duRythme.filter((c) => estReussie(c, mesurer(c, ctx), ctx))
+  const restantes = duRythme.filter((c) => !estReussie(c, mesurer(c, ctx), ctx))
+  /*
+   * Sans quête gagnée il n'y a pas de bascule, donc rien à afficher d'autre
+   * que ce qui reste — même si le volet mémorisé dit le contraire.
+   */
+  const affichees = gagnees.length > 0 && volet === 'gagnees' ? gagnees : restantes
 
   // Le compteur relit la mesure : il ne peut pas afficher « 3/5 » alors que
   // les cartes en dessous en montrent deux de gagnées.
@@ -136,10 +147,58 @@ export function Quests() {
           icon={CADENCE_META[cadence].icon}
           tone="amber"
         />
-        <div ref={listeRef} className="grid gap-3 px-5 pb-5 lg:grid-cols-2">
-          {list.map((challenge) => (
-            <ChallengeCard key={challenge.id} challenge={challenge} featured={featured.has(challenge.id)} />
-          ))}
+
+        {/*
+          Deux listes, pas une. Mêlées, les quêtes gagnées noyaient celles qui
+          restent : on cherchait ce qu'il y avait à faire au milieu de ce qui
+          était déjà fait. La bascule n'apparaît qu'une fois la première
+          gagnée — proposer un onglet vide reviendrait à promettre quelque
+          chose qui n'existe pas encore.
+        */}
+        {gagnees.length > 0 && (
+          <div className="flex gap-1.5 px-5 pb-1">
+            {([
+              { id: 'restantes' as const, label: 'À faire', n: restantes.length },
+              { id: 'gagnees' as const, label: 'Validées', n: gagnees.length },
+            ]).map((onglet) => (
+              <button
+                key={onglet.id}
+                type="button"
+                onClick={() => setVolet(onglet.id)}
+                aria-pressed={volet === onglet.id}
+                className={clsx(
+                  'flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[0.82rem] font-semibold transition',
+                  volet === onglet.id
+                    ? 'bg-brand text-on-accent'
+                    : 'text-ink-soft hover:bg-surface-2 hover:text-ink',
+                )}
+              >
+                {onglet.label}
+                <span
+                  className={clsx(
+                    'tabular rounded-full px-1.5 text-[0.72rem]',
+                    volet === onglet.id ? 'bg-[rgb(255_255_255/0.22)]' : 'bg-surface-2',
+                  )}
+                >
+                  {onglet.n}
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div ref={listeRef} className="grid gap-3 px-5 pb-5 pt-3 lg:grid-cols-2">
+          {affichees.length === 0 ? (
+            <p className="text-[0.86rem] leading-snug text-ink-muted lg:col-span-2">
+              {volet === 'restantes'
+                ? 'Tout est validé pour ce rythme. Il n’y a plus rien à aller chercher.'
+                : 'Aucune quête validée pour l’instant.'}
+            </p>
+          ) : (
+            affichees.map((challenge) => (
+              <ChallengeCard key={challenge.id} challenge={challenge} featured={featured.has(challenge.id)} />
+            ))
+          )}
         </div>
       </Card>
 
