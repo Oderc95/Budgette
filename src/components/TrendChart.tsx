@@ -49,7 +49,7 @@ export function TrendChart({ budgets }: { budgets: MonthBudget[] }) {
     return {
       month: monthShort(budget.month),
       Revenus: Math.round(totals.income),
-      Dépenses: Math.round(totals.fixed + totals.debt + totals.discretionary),
+      Dépenses: Math.round(totals.charge + totals.debt + totals.envelope),
       Épargne: Math.round(totals.saving),
     }
   })

@@ -40,7 +40,7 @@ export function BudgetVsReal({ month, summary }: { month: MonthKey; summary: Mon
   const reel = summary.totals
   const aBudget = FLOW_ORDER.some((flow) => prevu[flow] > 0)
   const aReel = FLOW_ORDER.some((flow) => reel[flow] > 0)
-  const prevuFin = prevu.income - prevu.fixed - prevu.debt - prevu.saving - prevu.discretionary
+  const prevuFin = prevu.income - prevu.charge - prevu.debt - prevu.saving - prevu.envelope
   const max = Math.max(1, ...FLOW_ORDER.flatMap((flow) => [prevu[flow], reel[flow]]))
 
   return (

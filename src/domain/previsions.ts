@@ -22,7 +22,7 @@ export interface SourcesPrevision {
   planned: PlannedItem[]
 }
 
-const vide = (): FlowTotals => ({ income: 0, fixed: 0, debt: 0, saving: 0, discretionary: 0 })
+const vide = (): FlowTotals => ({ income: 0, charge: 0, envelope: 0, debt: 0, provision: 0, saving: 0 })
 
 export function previsionDuMois(month: MonthKey, sources: SourcesPrevision): FlowTotals {
   const { budgets, referenceMonth, retired, planned } = sources

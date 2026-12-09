@@ -42,7 +42,7 @@ export function buildInsights(budgets: MonthBudget[], month: MonthKey): Insight[
   }
 
   // Retraits d'espèces : poste souvent invisible, et facturé hors réseau.
-  const cash = breakdown(current, 'discretionary').find((b) => b.categoryId === 'dis_cash')
+  const cash = breakdown(current, 'envelope').find((b) => b.categoryId === 'dis_cash')
   if (cash && cash.amount > 100) {
     insights.push({
       id: 'cash',
@@ -56,7 +56,7 @@ export function buildInsights(budgets: MonthBudget[], month: MonthKey): Insight[
   }
 
   // Livraison de repas : le poste le plus élastique des budgets urbains.
-  const delivery = breakdown(current, 'discretionary').find((b) => b.categoryId === 'dis_delivery')
+  const delivery = breakdown(current, 'envelope').find((b) => b.categoryId === 'dis_delivery')
   const avgDelivery = closed.length
     ? closed.slice(-3).reduce((sum, b) => sum + (b.lines.find((l) => l.categoryId === 'dis_delivery')?.amount ?? 0), 0) /
       Math.min(3, closed.length)
@@ -78,10 +78,10 @@ export function buildInsights(budgets: MonthBudget[], month: MonthKey): Insight[
   }
 
   // Poids des charges contraintes.
-  if (summary.fixedRate > 0.5) {
+  if (summary.chargeRate > 0.5) {
     insights.push({
-      id: 'fixed',
-      title: `Vos charges fixes pèsent ${Math.round(summary.fixedRate * 100)} % du revenu`,
+      id: 'charge',
+      title: `Vos charges fixes pèsent ${Math.round(summary.chargeRate * 100)} % du revenu`,
       body: "Au-delà de 50 %, la marge de manœuvre devient très mince et le moindre imprévu se paie à découvert. Les charges fixes sont pourtant les plus faciles à renégocier : assurance, téléphonie, énergie.",
       tone: 'indigo',
       icon: 'House',
@@ -113,7 +113,7 @@ export function buildInsights(budgets: MonthBudget[], month: MonthKey): Insight[
   }
 
   // Frais bancaires : signal d'alerte direct.
-  const fees = breakdown(current, 'fixed').find((b) => b.categoryId === 'fix_bank_fees')
+  const fees = breakdown(current, 'charge').find((b) => b.categoryId === 'fix_bank_fees')
   if (fees && fees.amount > 15) {
     insights.push({
       id: 'fees',
@@ -140,8 +140,8 @@ export function buildInsights(budgets: MonthBudget[], month: MonthKey): Insight[
 
   // Comparaison au trimestre écoulé.
   if (closed.length >= 3) {
-    const avgDiscretionary = averageFlow(closed, 'discretionary', 3)
-    const delta = totalsByFlow(current).discretionary - avgDiscretionary
+    const avgDiscretionary = averageFlow(closed, 'envelope', 3)
+    const delta = totalsByFlow(current).envelope - avgDiscretionary
     if (Math.abs(delta) > 40) {
       insights.push({
         id: 'trend',

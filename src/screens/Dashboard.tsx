@@ -41,8 +41,8 @@ export function Dashboard() {
   // appellent une action maintenant.
   const dailies = CHALLENGES.filter((c) => c.cadence === 'monthly').slice(0, 4)
   const topSpending = [
-    ...breakdown(budget, 'discretionary'),
-    ...breakdown(budget, 'fixed'),
+    ...breakdown(budget, 'envelope'),
+    ...breakdown(budget, 'charge'),
   ]
     .sort((a, b) => b.amount - a.amount)
     .slice(0, 6)
@@ -115,10 +115,10 @@ export function Dashboard() {
           },
           {
             label: 'Charges fixes',
-            value: summary.totals.fixed,
+            value: summary.totals.charge,
             format: euro,
-            tone: summary.fixedRate > 0.5 ? ('berry' as const) : ('indigo' as const),
-            hint: summary.fixedRate > 0.5 ? 'Au-delà du repère de 50 %' : 'Sous le repère de 50 %',
+            tone: summary.chargeRate > 0.5 ? ('berry' as const) : ('indigo' as const),
+            hint: summary.chargeRate > 0.5 ? 'Au-delà du repère de 50 %' : 'Sous le repère de 50 %',
           },
           {
             label: 'Épargne',

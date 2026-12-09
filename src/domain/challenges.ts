@@ -271,14 +271,14 @@ export function mesurer(challenge: Challenge, ctx: ContexteMesure): number {
     case 'u_first_income':
       return ctx.budgets.some((b) => lignes(b, 'income').length > 0) ? 1 : 0
     case 'u_first_fixed':
-      return Math.max(0, ...ctx.budgets.map((b) => lignes(b, 'fixed').length))
+      return Math.max(0, ...ctx.budgets.map((b) => lignes(b, 'charge').length))
     case 'u_first_close':
       return ctx.budgets.some((b) => b.closed) ? 1 : 0
     case 'u_first_saving':
       return ctx.budgets.some((b) => lignes(b, 'saving').length > 0) ? 1 : 0
 
     case 'm_complete':
-      return lignes(budget, 'income').length > 0 && lignes(budget, 'fixed').length > 0 ? 1 : 0
+      return lignes(budget, 'income').length > 0 && lignes(budget, 'charge').length > 0 ? 1 : 0
     case 'm_close':
       return budget?.closed ? 1 : 0
     case 'm_save_10':
@@ -286,11 +286,11 @@ export function mesurer(challenge: Challenge, ctx: ContexteMesure): number {
     case 'm_positive':
       return resume.totals.income > 0 && resume.endOfMonth >= 0 ? 1 : 0
     case 'm_fixed_50':
-      return part(resume.totals.fixed, resume.totals.income)
+      return part(resume.totals.charge, resume.totals.income)
     case 'm_discret_20':
-      return part(resume.totals.discretionary, resume.totals.income)
+      return part(resume.totals.envelope, resume.totals.income)
     case 'm_all_paid': {
-      const fixes = lignes(budget, 'fixed')
+      const fixes = lignes(budget, 'charge')
       if (fixes.length === 0) return 0
       return Math.round((fixes.filter((l) => l.paid).length / fixes.length) * 100)
     }
@@ -568,7 +568,7 @@ export function badgesAcquis(ctx: ContexteMesure, streakBest: number): string[] 
 
   /** Nombre de mois où toutes les charges fixes sont pointées payées. */
   const moisPointes = clotures.filter((b) => {
-    const fixes = lignes(b, 'fixed')
+    const fixes = lignes(b, 'charge')
     return fixes.length > 0 && fixes.every((l) => l.paid)
   }).length
 
@@ -581,7 +581,7 @@ export function badgesAcquis(ctx: ContexteMesure, streakBest: number): string[] 
   /** Charges d'un mois type, pour exprimer le matelas en mois de dépenses. */
   const chargeType =
     resumes.length > 0
-      ? resumes.reduce((t, r) => t + r.totals.fixed + r.totals.debt, 0) / resumes.length
+      ? resumes.reduce((t, r) => t + r.totals.charge + r.totals.debt, 0) / resumes.length
       : 0
   const moisDeMatelas = chargeType > 0 ? epargne / chargeType : 0
 

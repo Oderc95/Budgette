@@ -18,10 +18,10 @@ import { euro } from '../lib/format'
  */
 export function MonthDonut({ summary, size = 92 }: { summary: MonthSummary; size?: number }) {
   const slices = [
-    { name: 'Charges', value: summary.totals.fixed, fill: 'var(--c-indigo)' },
+    { name: 'Charges', value: summary.totals.charge, fill: 'var(--c-indigo)' },
     { name: 'Dettes', value: summary.totals.debt, fill: 'var(--c-berry)' },
     { name: 'Épargne', value: summary.totals.saving, fill: 'var(--c-amber)' },
-    { name: 'Plaisir', value: summary.totals.discretionary, fill: 'var(--c-orchid)' },
+    { name: 'Plaisir', value: summary.totals.envelope, fill: 'var(--c-orchid)' },
     { name: 'Non affecté', value: Math.max(0, summary.endOfMonth), fill: 'var(--c-surface-3)' },
   ].filter((slice) => slice.value > 0)
 

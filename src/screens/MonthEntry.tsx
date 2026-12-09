@@ -93,7 +93,7 @@ export function MonthEntry() {
       // On ne reconduit que ce qui est stable d'un mois sur l'autre : ni les
       // envies, ni les dépenses marquées ponctuelles, ni les charges que
       // l'utilisateur a déclarées « plus d'actualité ».
-      if (category.flow === 'discretionary') continue
+      if (category.flow === 'envelope') continue
       if (line.categoryId === 'inc_carryover') continue
       if (line.oneOff) continue
       if (retired[line.categoryId]) continue
@@ -325,7 +325,7 @@ export function MonthEntry() {
                           // Le report est écrit par la clôture du mois
                           // précédent : il se lit, il ne se saisit pas.
                           const auto = category.id === 'inc_carryover'
-                          const payable = category.flow === 'fixed' || category.flow === 'debt' || category.flow === 'saving'
+                          const payable = category.flow === 'charge' || category.flow === 'debt' || category.flow === 'saving'
                           return (
                           <li key={rowKey} className="py-1.5">
                           <div className="flex items-center gap-2 sm:gap-3">
