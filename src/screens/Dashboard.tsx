@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import clsx from 'clsx'
@@ -7,6 +8,7 @@ import { TONE } from '../components/ui/tone'
 import { CountUp } from '../components/CountUp'
 import { Icon } from '../components/Icon'
 import { PremiersPas } from '../components/PremiersPas'
+import { PanneauOperation } from '../components/AjouterOperation'
 import { pocketBalance, summarize } from '../domain/budget'
 import { CATEGORY_BY_ID } from '../domain/categories'
 import { euro, monthKey, monthLabel } from '../lib/format'
@@ -38,6 +40,7 @@ export function Dashboard() {
   const summary = summarize(budget, month)
 
   const kpiRef = useCascade<HTMLDivElement>(':scope > *', [], { step: 60 })
+  const [operation, setOperation] = useState(false)
 
   const heure = new Date().getHours()
   const salutation = heure < 12 ? 'Bonjour' : heure < 18 ? 'Bel après-midi' : 'Bonsoir'
@@ -84,6 +87,8 @@ export function Dashboard() {
 
   return (
     <div className="flex flex-col gap-5">
+      <PanneauOperation ouvert={operation} month={month} onClose={() => setOperation(false)} />
+
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <h1 className="font-display text-[2rem] leading-tight text-ink">
@@ -140,11 +145,9 @@ export function Dashboard() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2 border-t border-line px-5 py-3">
-          <Link to="/mois" className="flex-1">
-            <Button icon="Plus" full>
-              Ajouter une opération
-            </Button>
-          </Link>
+          <Button icon="Plus" className="flex-1" disabled={summary.closed} onClick={() => setOperation(true)}>
+            Ajouter une opération
+          </Button>
           <Link to="/mois" className="flex-1">
             <Button variant="outline" icon="CalendarDays" full>
               Voir mon mois

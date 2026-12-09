@@ -18,6 +18,7 @@ import { Confetti } from '../components/Confetti'
 import { BudgetVsReal } from '../components/BudgetVsReal'
 import { ReferenceCard } from '../components/ReferenceCard'
 import { TagPicker } from '../components/TagPicker'
+import { PanneauOperation } from '../components/AjouterOperation'
 import { burst } from '../lib/wow'
 import { aUnePrevision, ecartsNotables, favorable, previsionDuMois } from '../domain/previsions'
 import { addMonths, euro, euroSigned, monthKey, monthLabel } from '../lib/format'
@@ -66,6 +67,7 @@ export function MonthEntry() {
   const [detailFor, setDetailFor] = useState<string | null>(null)
   /** Explication de l'écart aux prévisions, saisie à la clôture. */
   const [noteEcart, setNoteEcart] = useState('')
+  const [operation, setOperation] = useState(false)
 
   const budget = budgets.find((b) => b.month === month)
   const summary = summarize(budget, month)
@@ -135,6 +137,8 @@ export function MonthEntry() {
 
   return (
     <div className="flex flex-col gap-5">
+      <PanneauOperation ouvert={operation} month={month} onClose={() => setOperation(false)} />
+
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <p className="eyebrow">Saisie mensuelle</p>
@@ -219,6 +223,13 @@ export function MonthEntry() {
           </button>
         ))}
       </div>
+
+      {/* Le geste du quotidien, à portée depuis la vue réelle. */}
+      {vue === 'reel' && !locked && (
+        <Button icon="Plus" full onClick={() => setOperation(true)}>
+          Ajouter une opération
+        </Button>
+      )}
 
       <div className="relative">
         {celebrate && <Confetti />}

@@ -133,7 +133,7 @@ export const CATEGORIES: Category[] = [
   { id: 'inc_other', label: 'Autres revenus', flow: 'income', family: 'revenus', icon: 'Plus' },
 
   /* ------------------------------- Logement ------------------------------ */
-  { id: 'fix_housing', label: 'Loyer ou prêt immobilier', flow: 'charge', family: 'logement', icon: 'House', recurring: true },
+  { id: 'fix_housing', label: 'Loyer ou prêt immobilier', aliases: ['loyer', 'crédit', 'hypothèque', 'mensualité'], flow: 'charge', family: 'logement', icon: 'House', recurring: true },
   { id: 'fix_charges', label: 'Charges de copropriété', flow: 'charge', family: 'logement', icon: 'Building', recurring: true },
   { id: 'fix_insurance_home', label: 'Assurance habitation', flow: 'charge', family: 'logement', icon: 'ShieldCheck', recurring: true },
   { id: 'fix_security', label: 'Sécurité du domicile', flow: 'charge', family: 'logement', icon: 'Shield', recurring: true, hint: 'Alarme, télésurveillance' },
@@ -142,21 +142,21 @@ export const CATEGORIES: Category[] = [
   { id: 'env_garden', label: 'Jardin et entretien extérieur', flow: 'envelope', family: 'logement', icon: 'Flower2' },
 
   /* -------------------------- Services essentiels ------------------------ */
-  { id: 'fix_energy', label: 'Électricité', flow: 'charge', family: 'services', icon: 'Zap', recurring: true },
+  { id: 'fix_energy', label: 'Électricité', aliases: ['edf', 'énergie', 'courant'], flow: 'charge', family: 'services', icon: 'Zap', recurring: true },
   { id: 'fix_gas', label: 'Gaz naturel ou propane', flow: 'charge', family: 'services', icon: 'Flame', recurring: true },
   { id: 'fix_water', label: 'Eau', flow: 'charge', family: 'services', icon: 'Droplets', recurring: true },
   { id: 'fix_internet', label: 'Internet', flow: 'charge', family: 'services', icon: 'Wifi', recurring: true },
   { id: 'fix_landline', label: 'Téléphone fixe', flow: 'charge', family: 'services', icon: 'Smartphone', recurring: true },
-  { id: 'fix_phone', label: 'Téléphone mobile', flow: 'charge', family: 'services', icon: 'Smartphone', recurring: true },
+  { id: 'fix_phone', label: 'Téléphone mobile', aliases: ['forfait', 'portable', 'mobile'], flow: 'charge', family: 'services', icon: 'Smartphone', recurring: true },
   { id: 'fix_tv', label: 'Câble ou satellite', flow: 'charge', family: 'services', icon: 'Monitor', recurring: true },
   { id: 'fix_waste', label: 'Collecte des déchets', flow: 'charge', family: 'services', icon: 'PackageOpen', recurring: true },
 
   /* ----------------------------- Alimentation ---------------------------- */
-  { id: 'fix_groceries', label: 'Épicerie', flow: 'envelope', family: 'alimentation', icon: 'ShoppingBasket', recurring: true },
-  { id: 'dis_restaurant', label: 'Restaurants', flow: 'envelope', family: 'alimentation', icon: 'Utensils' },
-  { id: 'dis_delivery', label: 'Plats à emporter', flow: 'envelope', family: 'alimentation', icon: 'Bike', hint: 'Livraison, vente à emporter' },
+  { id: 'fix_groceries', label: 'Épicerie', aliases: ['courses', 'supermarché', 'alimentation', 'nourriture'], flow: 'envelope', family: 'alimentation', icon: 'ShoppingBasket', recurring: true },
+  { id: 'dis_restaurant', label: 'Restaurants', aliases: ['resto', 'déjeuner', 'dîner'], flow: 'envelope', family: 'alimentation', icon: 'Utensils' },
+  { id: 'dis_delivery', label: 'Plats à emporter', aliases: ['livraison', 'uber eats', 'deliveroo', 'take away'], flow: 'envelope', family: 'alimentation', icon: 'Bike', hint: 'Livraison, vente à emporter' },
   { id: 'fix_canteen', label: 'Déjeuners au travail ou à l’école', flow: 'envelope', family: 'alimentation', icon: 'Utensils' },
-  { id: 'env_coffee', label: 'Café et collations', flow: 'envelope', family: 'alimentation', icon: 'CupSoda' },
+  { id: 'env_coffee', label: 'Café et collations', aliases: ['café', 'boulangerie', 'snack'], flow: 'envelope', family: 'alimentation', icon: 'CupSoda' },
 
   /* ------------------------- Courses ménagères --------------------------- */
   { id: 'env_cleaning', label: 'Produits d’entretien', flow: 'envelope', family: 'menage', icon: 'Droplets' },
@@ -168,17 +168,17 @@ export const CATEGORIES: Category[] = [
   { id: 'env_bags', label: 'Sacs poubelle', flow: 'envelope', family: 'menage', icon: 'PackageOpen' },
 
   /* ------------------------------ Transport ------------------------------ */
-  { id: 'dis_fuel', label: 'Essence', flow: 'envelope', family: 'transport', icon: 'Car' },
+  { id: 'dis_fuel', label: 'Essence', aliases: ['carburant', 'gasoil', 'diesel', 'plein'], flow: 'envelope', family: 'transport', icon: 'Car' },
   { id: 'fix_insurance_car', label: 'Assurance auto', flow: 'charge', family: 'transport', icon: 'ShieldCheck', recurring: true },
   { id: 'prv_car_service', label: 'Entretien et réparations du véhicule', flow: 'provision', family: 'transport', icon: 'Hammer', hint: 'Révision, pneus, contrôle technique' },
-  { id: 'env_tolls', label: 'Péages et stationnement', flow: 'envelope', family: 'transport', icon: 'Ticket' },
-  { id: 'fix_transport', label: 'Transports en commun', flow: 'charge', family: 'transport', icon: 'TramFront', recurring: true },
+  { id: 'env_tolls', label: 'Péages et stationnement', aliases: ['parking', 'autoroute', 'horodateur'], flow: 'envelope', family: 'transport', icon: 'Ticket' },
+  { id: 'fix_transport', label: 'Transports en commun', aliases: ['bus', 'métro', 'tram', 'train', 'abonnement transport'], flow: 'charge', family: 'transport', icon: 'TramFront', recurring: true },
   { id: 'env_car_rental', label: 'Location de voiture', flow: 'envelope', family: 'transport', icon: 'Car' },
 
   /* -------------------------------- Santé -------------------------------- */
   { id: 'fix_insurance_health', label: 'Assurance santé', flow: 'charge', family: 'sante', icon: 'HeartPulse', recurring: true, hint: 'Mutuelle' },
-  { id: 'env_doctor', label: 'Consultations', flow: 'envelope', family: 'sante', icon: 'HeartPulse' },
-  { id: 'env_pharmacy', label: 'Médicaments', flow: 'envelope', family: 'sante', icon: 'Plus' },
+  { id: 'env_doctor', label: 'Consultations', aliases: ['médecin', 'docteur', 'rendez-vous'], flow: 'envelope', family: 'sante', icon: 'HeartPulse' },
+  { id: 'env_pharmacy', label: 'Médicaments', aliases: ['pharmacie', 'ordonnance'], flow: 'envelope', family: 'sante', icon: 'Plus' },
   { id: 'env_optical', label: 'Lunettes et lentilles', flow: 'envelope', family: 'sante', icon: 'Eye' },
   { id: 'env_dental', label: 'Soins dentaires', flow: 'envelope', family: 'sante', icon: 'Sparkle' },
   { id: 'env_supplements', label: 'Compléments', flow: 'envelope', family: 'sante', icon: 'Leaf' },
@@ -189,7 +189,7 @@ export const CATEGORIES: Category[] = [
   { id: 'fix_insurance_liability', label: 'Responsabilité civile', flow: 'charge', family: 'assurances', icon: 'Shield', recurring: true },
 
   /* ------------------------------ Vêtements ------------------------------ */
-  { id: 'dis_shopping', label: 'Vêtements adultes', flow: 'envelope', family: 'vetements', icon: 'ShoppingBag' },
+  { id: 'dis_shopping', label: 'Vêtements adultes', aliases: ['habits', 'fringues', 'shopping'], flow: 'envelope', family: 'vetements', icon: 'ShoppingBag' },
   { id: 'env_kids_clothes', label: 'Vêtements enfants', flow: 'envelope', family: 'vetements', icon: 'ShoppingBag' },
   { id: 'env_shoes', label: 'Chaussures', flow: 'envelope', family: 'vetements', icon: 'Footprints' },
   { id: 'env_accessories', label: 'Accessoires', flow: 'envelope', family: 'vetements', icon: 'Gem' },
@@ -210,17 +210,17 @@ export const CATEGORIES: Category[] = [
   { id: 'env_tutoring', label: 'Cours particuliers', flow: 'envelope', family: 'education', icon: 'GraduationCap' },
 
   /* ------------------------------- Animaux ------------------------------- */
-  { id: 'env_pet_food', label: 'Nourriture et friandises', flow: 'envelope', family: 'animaux', icon: 'Bird' },
-  { id: 'env_vet', label: 'Soins vétérinaires', flow: 'envelope', family: 'animaux', icon: 'HeartPulse' },
+  { id: 'env_pet_food', label: 'Nourriture et friandises', aliases: ['croquettes', 'animal', 'chien', 'chat'], flow: 'envelope', family: 'animaux', icon: 'Bird' },
+  { id: 'env_vet', label: 'Soins vétérinaires', aliases: ['véto', 'vétérinaire'], flow: 'envelope', family: 'animaux', icon: 'HeartPulse' },
   { id: 'env_grooming', label: 'Toilettage', flow: 'envelope', family: 'animaux', icon: 'Scissors' },
   { id: 'env_pet_toys', label: 'Jouets pour animaux', flow: 'envelope', family: 'animaux', icon: 'Gift' },
   { id: 'env_pet_papers', label: 'Identification et papiers', flow: 'envelope', family: 'animaux', icon: 'FileText', hint: 'Puce, vaccins, documents' },
   { id: 'fix_insurance_pet', label: 'Assurance animaux', flow: 'charge', family: 'animaux', icon: 'ShieldCheck', recurring: true },
 
   /* ------------------- Loisirs et divertissements ------------------------ */
-  { id: 'env_cinema', label: 'Sorties au cinéma', flow: 'envelope', family: 'loisirs', icon: 'Ticket' },
+  { id: 'env_cinema', label: 'Sorties au cinéma', aliases: ['ciné', 'film', 'sortie'], flow: 'envelope', family: 'loisirs', icon: 'Ticket' },
   { id: 'dis_subscriptions', label: 'Abonnements', flow: 'charge', family: 'loisirs', icon: 'Repeat', recurring: true, hint: 'Prélevés chaque mois' },
-  { id: 'fix_streaming', label: 'Streaming', flow: 'charge', family: 'loisirs', icon: 'Monitor', recurring: true },
+  { id: 'fix_streaming', label: 'Streaming', aliases: ['netflix', 'spotify', 'abonnement vidéo'], flow: 'charge', family: 'loisirs', icon: 'Monitor', recurring: true },
   { id: 'env_games', label: 'Jeux vidéo', flow: 'envelope', family: 'loisirs', icon: 'Zap' },
   { id: 'env_reading', label: 'Livres et presse', flow: 'envelope', family: 'loisirs', icon: 'BookCheck' },
   { id: 'env_concerts', label: 'Concerts et spectacles', flow: 'envelope', family: 'loisirs', icon: 'Ticket' },
@@ -247,10 +247,10 @@ export const CATEGORIES: Category[] = [
   { id: 'env_furniture', label: 'Meubles et déco', flow: 'envelope', family: 'divers', icon: 'House' },
   { id: 'env_appliances', label: 'Électroménagers', flow: 'envelope', family: 'divers', icon: 'PackageOpen' },
   { id: 'env_personal_care', label: 'Soins personnels', flow: 'envelope', family: 'divers', icon: 'Sparkle' },
-  { id: 'env_hair', label: 'Coiffure', flow: 'envelope', family: 'divers', icon: 'Scissors' },
+  { id: 'env_hair', label: 'Coiffure', aliases: ['coiffeur', 'salon'], flow: 'envelope', family: 'divers', icon: 'Scissors' },
   { id: 'fix_bank_fees', label: 'Frais bancaires', flow: 'charge', family: 'divers', icon: 'Landmark', recurring: true, hint: 'Cotisation carte, commissions, agios' },
   { id: 'fix_tools', label: 'Abonnements professionnels', flow: 'charge', family: 'divers', icon: 'Terminal', hint: 'Hébergement, outils, licences' },
-  { id: 'dis_cash', label: 'Retraits d’espèces', flow: 'envelope', family: 'divers', icon: 'Banknote' },
+  { id: 'dis_cash', label: 'Retraits d’espèces', aliases: ['retrait', 'distributeur', 'liquide', 'cash'], flow: 'envelope', family: 'divers', icon: 'Banknote' },
   { id: 'dis_other', label: 'Divers et imprévus', flow: 'envelope', family: 'divers', icon: 'Plus' },
   { id: 'fix_other', label: 'Autres charges', flow: 'charge', family: 'divers', icon: 'Plus' },
 

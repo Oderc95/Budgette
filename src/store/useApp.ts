@@ -120,6 +120,15 @@ interface AppState {
   setLine: (month: MonthKey, categoryId: string, amount: number, key?: string) => void
   /** Montant prévu d'une ligne, saisi dans la vue « Budget prévu ». */
   setPlanned: (month: MonthKey, categoryId: string, planned: number, key?: string) => void
+  /**
+   * Enregistre une opération et augmente d'autant la ligne visée. Le montant
+   * de la ligne reste la seule source des totaux ; l'opération en est le
+   * détail daté.
+   */
+  addOperation: (
+    month: MonthKey,
+    operation: { categoryId: string; amount: number; label?: string; key?: string },
+  ) => void
   addExtraLine: (month: MonthKey, categoryId: string, label?: string, amount?: number) => void
   removeLine: (month: MonthKey, key: string) => void
   ensureMonth: (month: MonthKey) => void
@@ -377,6 +386,39 @@ export const useApp = create<AppState>()(
             }),
           }
         }),
+
+      addOperation: (month, operation) => {
+        if (operation.amount <= 0) return
+        get().ensureMonth(month)
+
+        const budget = get().budgets.find((b) => b.month === month)
+        if (!budget || budget.closed) return
+
+        const cible = operation.key ?? operation.categoryId
+        const actuel = budget.lines.find((l) => lineKey(l) === cible)?.amount ?? 0
+        get().setLine(month, operation.categoryId, actuel + operation.amount, operation.key)
+
+        set((state) => ({
+          budgets: state.budgets.map((b) =>
+            b.month === month
+              ? {
+                  ...b,
+                  operations: [
+                    ...(b.operations ?? []),
+                    { id: newId('op'), date: new Date().toISOString(), ...operation },
+                  ],
+                }
+              : b,
+          ),
+        }))
+
+        get().pushToast({
+          title: 'Opération enregistrée',
+          detail: `${operation.label ?? CATEGORY_BY_ID[operation.categoryId]?.label ?? 'Dépense'} · ${operation.amount} €`,
+          tone: 'mint',
+          icon: 'Check',
+        })
+      },
 
       setPlanned: (month, categoryId, planned, key) =>
         set((state) => {

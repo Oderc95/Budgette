@@ -61,6 +61,12 @@ export interface Category {
   icon: string
   /** Repère pour l'utilisateur au moment de la saisie. */
   hint?: string
+  /**
+   * Autres mots par lesquels on cherche ce poste. Personne ne connaît par
+   * cœur le nom que l'application a choisi : on tape « courses », il faut
+   * trouver « Épicerie ».
+   */
+  aliases?: string[]
   /** Une charge fixe est reconduite automatiquement d'un mois sur l'autre. */
   recurring?: boolean
 }
@@ -136,9 +142,31 @@ export interface PlannedItem {
 /** Identifiant de mois au format `AAAA-MM`. */
 export type MonthKey = string
 
+/**
+ * Une opération : une dépense ou une rentrée, à sa date.
+ *
+ * Le cahier des charges demande de pouvoir « ajouter une opération » et de
+ * « renseigner une dépense » au fil de l'eau. L'opération est un journal : le
+ * montant de la ligne reste la seule source des totaux, et chaque opération
+ * l'augmente d'autant. Deux registres qui additionneraient séparément
+ * finiraient par diverger, et c'est toujours le plus visible qui a tort.
+ */
+export interface Operation {
+  id: string
+  /** Date ISO de l'opération. */
+  date: string
+  categoryId: string
+  /** Ligne visée quand la catégorie en porte plusieurs. */
+  key?: string
+  amount: number
+  label?: string
+}
+
 export interface MonthBudget {
   month: MonthKey
   lines: BudgetLine[]
+  /** Journal des opérations saisies au fil du mois. */
+  operations?: Operation[]
   /** Un mois clôturé est figé : il alimente l'historique et les défis. */
   closed: boolean
   closedAt?: string
