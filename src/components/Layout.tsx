@@ -180,7 +180,7 @@ export function Layout() {
   const location = useLocation()
   const role = useApp((s) => s.profile.role)
   const name = useApp((s) => s.profile.displayName)
-  const streak = useApp((s) => s.profile.streak.current)
+  const niveau = levelFromXp(useApp((s) => s.profile.xp))
   const season = seasonForMonth(monthKey(new Date()))
 
   const budgets = useApp((s) => s.budgets)
@@ -289,9 +289,8 @@ export function Layout() {
             <Avatar avatar={profile.avatar} displayName={name} size={32} />
             <span className="min-w-0">
               <span className="block truncate text-[0.85rem] font-semibold leading-tight text-ink">{name}</span>
-              <span className="flex items-center gap-1 text-[0.72rem] text-ink-muted">
-                <Icon name="Flame" size={11} className="text-berry" />
-                {streak} jours de série
+              <span className="block truncate text-[0.72rem] text-ink-muted">
+                {petitsDefis ? `Niveau ${niveau.level} · ${profile.setup?.scope === 'foyer' ? 'Budget familial' : 'Budget personnel'}` : 'Voir mon profil'}
               </span>
             </span>
           </NavLink>
@@ -304,15 +303,19 @@ export function Layout() {
           {/* La signature ne tient pas à côté des commandes sur un écran étroit. */}
           <Logo size="sm" tagline={false} />
           <div className="flex shrink-0 items-center gap-2">
-            <span className="chip bg-berry-soft text-berry-deep">
-              <motion.span
-                animate={{ scale: [1, 1.18, 1] }}
-                transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
-              >
-                <Icon name="Flame" size={13} />
-              </motion.span>
-              {streak}
-            </span>
+            {/*
+              La flamme affichait une « série de jours » que rien dans
+              l'application n'incrémentait : elle serait restée à zéro à vie,
+              sans que personne puisse dire ce qu'elle comptait. Elle cède la
+              place au niveau, qui bouge, lui, à chaque quête validée — et
+              seulement quand les petits défis sont demandés.
+            */}
+            {petitsDefis && (
+              <span className="chip bg-brand-soft text-brand-deep" title={`${niveau.xpInLevel} / ${niveau.xpForLevel} XP`}>
+                <Icon name="Sparkles" size={13} />
+                Niveau {niveau.level}
+              </span>
+            )}
             {/*
               La barre d'onglets n'a de place que pour les cinq destinations du
               quotidien : la console d'administration passe par l'en-tête.

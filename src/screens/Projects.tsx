@@ -42,6 +42,7 @@ export function Projects() {
   const addPocket = useApp((s) => s.addPocket)
   const moveOnProject = useApp((s) => s.moveOnProject)
   const removeProject = useApp((s) => s.removeProject)
+  const updateProject = useApp((s) => s.updateProject)
 
   /** Projet dont le détail est déplié. */
   const [ouvert, setOuvert] = useState<string | null>(null)
@@ -50,6 +51,8 @@ export function Projects() {
   const [montant, setMontant] = useState('')
   const [note, setNote] = useState('')
   const [creation, setCreation] = useState(false)
+  /** Projet dont le panneau de réglage est ouvert. */
+  const [reglage, setReglage] = useState<string | null>(null)
 
   // La réserve de sécurité d'abord : c'est l'ordre du cahier des charges, et
   // c'est aussi l'ordre dans lequel on doit remplir ses poches.
@@ -78,7 +81,10 @@ export function Projects() {
     }
     addPocket(projet)
     setCreation(false)
+    // Le projet s'ouvre sur son réglage : un modèle n'est qu'un point de
+    // départ, et le nom comme l'objectif se renseignent dans la foulée.
     setOuvert(projet.id)
+    setReglage(projet.id)
   }
 
   return (
@@ -119,8 +125,9 @@ export function Projects() {
             <Card>
               <div className="px-5 py-4">
                 <p className="font-display text-[1.05rem] text-ink">Pour quoi mettez-vous de côté ?</p>
-                <p className="mt-0.5 text-[0.8rem] text-ink-muted">
-                  Le nom et le montant se modifient ensuite.
+                <p className="mt-0.5 text-[0.8rem] leading-snug text-ink-muted">
+                  Choisissez un point de départ. Le nom, l’objectif et la date se règlent juste après —
+                  rien n’est figé.
                 </p>
                 <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
                   {MODELES.map((modele) => (
@@ -134,8 +141,12 @@ export function Projects() {
                         <Icon name={modele.icon} size={15} />
                       </span>
                       <span className="min-w-0">
-                        <span className="block truncate text-[0.84rem] font-semibold text-ink">{modele.label}</span>
-                        <span className="tabular block text-[0.7rem] text-ink-muted">{euro(modele.target)}</span>
+                        <span className="block text-[0.84rem] font-semibold leading-snug text-ink">
+                          {modele.label}
+                        </span>
+                        <span className="tabular block text-[0.7rem] leading-snug text-ink-muted">
+                          à partir de {euro(modele.target)}
+                        </span>
                       </span>
                     </button>
                   ))}
@@ -246,12 +257,116 @@ export function Projects() {
                   <Button
                     size="sm"
                     variant="ghost"
+                    icon="PenLine"
+                    onClick={() => setReglage(reglage === projet.id ? null : projet.id)}
+                  >
+                    Modifier
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
                     iconRight={detailOuvert ? 'ChevronDown' : 'ChevronRight'}
                     onClick={() => setOuvert(detailOuvert ? null : projet.id)}
                   >
                     Voir le projet
                   </Button>
                 </div>
+
+                {/*
+                  Réglage du projet. Un modèle donne un nom et un montant de
+                  départ, pas une décision : les deux se corrigent ici, ainsi
+                  que la date cible, qui reste facultative.
+                */}
+                <AnimatePresence>
+                  {reglage === projet.id && (
+                    <motion.div
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: 'auto' }}
+                      exit={{ opacity: 0, height: 0 }}
+                      className="overflow-hidden"
+                    >
+                      <div className="mt-3 flex flex-col gap-2.5 rounded-2xl border border-line bg-surface-2 p-3.5">
+                        <label className="flex flex-col gap-1">
+                          <span className="text-[0.76rem] font-semibold text-ink-soft">Nom du projet</span>
+                          <input
+                            value={projet.label}
+                            onChange={(event) => updateProject(projet.id, { label: event.target.value })}
+                            placeholder="Vacances en Italie"
+                            className="rounded-xl border border-line bg-surface px-3 py-2.5 text-ink outline-none focus:border-brand"
+                          />
+                        </label>
+
+                        <div className="flex flex-wrap gap-2.5">
+                          <label className="flex min-w-[8rem] flex-1 flex-col gap-1">
+                            <span className="text-[0.76rem] font-semibold text-ink-soft">Objectif</span>
+                            <span className="relative">
+                              <input
+                                type="number"
+                                inputMode="decimal"
+                                min={0}
+                                step={50}
+                                value={projet.target ?? ''}
+                                placeholder="Sans plafond"
+                                onChange={(event) =>
+                                  updateProject(projet.id, {
+                                    // Un champ vidé veut dire « sans plafond »,
+                                    // pas « objectif de zéro euro ».
+                                    target: event.target.value === '' ? null : Math.max(0, Number(event.target.value)),
+                                  })
+                                }
+                                className="tabular w-full rounded-xl border border-line bg-surface px-3 py-2.5 pr-7 text-right text-ink outline-none focus:border-brand"
+                              />
+                              <span className="pointer-events-none absolute inset-y-0 right-2.5 grid place-items-center text-ink-muted">
+                                €
+                              </span>
+                            </span>
+                          </label>
+
+                          <label className="flex min-w-[8rem] flex-1 flex-col gap-1">
+                            <span className="text-[0.76rem] font-semibold text-ink-soft">
+                              Date cible <span className="font-normal text-ink-muted">· facultative</span>
+                            </span>
+                            <input
+                              type="month"
+                              value={projet.deadline ?? ''}
+                              onChange={(event) =>
+                                updateProject(projet.id, { deadline: event.target.value || undefined })
+                              }
+                              className="rounded-xl border border-line bg-surface px-3 py-2.5 text-ink outline-none focus:border-brand"
+                            />
+                          </label>
+                        </div>
+
+                        <div>
+                          <span className="text-[0.76rem] font-semibold text-ink-soft">Emblème</span>
+                          <div className="mt-1.5 flex flex-wrap gap-1.5">
+                            {MODELES.map((modele) => (
+                              <button
+                                key={modele.icon + modele.tone}
+                                type="button"
+                                onClick={() => updateProject(projet.id, { icon: modele.icon, tone: modele.tone })}
+                                aria-label={`Emblème ${modele.label}`}
+                                aria-pressed={projet.icon === modele.icon}
+                                className={clsx(
+                                  'grid size-9 place-items-center rounded-xl border-2 transition',
+                                  projet.icon === modele.icon ? 'border-brand' : 'border-transparent',
+                                  TONE[modele.tone].bg,
+                                  TONE[modele.tone].deep,
+                                )}
+                              >
+                                <Icon name={modele.icon} size={16} />
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        <Button size="sm" variant="outline" full onClick={() => setReglage(null)}>
+                          Terminé
+                        </Button>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
 
                 {/* Saisie du mouvement, juste sous le projet concerné. */}
                 <AnimatePresence>
@@ -339,7 +454,7 @@ export function Projects() {
                                   <Icon name={m.kind === 'ajout' ? 'Plus' : 'ArrowDownFromLine'} size={13} />
                                 </span>
                                 <span className="min-w-0 flex-1">
-                                  <span className="block truncate text-[0.84rem] font-medium text-ink">
+                                  <span className="block text-[0.84rem] font-medium leading-snug text-ink">
                                     {m.note ?? (m.kind === 'ajout' ? 'Versement' : 'Utilisation')}
                                   </span>
                                   <span className="block text-[0.7rem] text-ink-muted">

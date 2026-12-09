@@ -206,7 +206,6 @@ export const CATEGORIES: Category[] = [
   /* ------------------------------ Éducation ------------------------------ */
   { id: 'fix_tuition', label: 'Frais de scolarité', flow: 'charge', family: 'education', icon: 'GraduationCap', recurring: true },
   { id: 'prv_school_supplies', label: 'Fournitures scolaires', flow: 'provision', family: 'education', icon: 'PenLine', hint: 'La rentrée se provisionne' },
-  { id: 'env_books', label: 'Livres', flow: 'envelope', family: 'education', icon: 'BookCheck' },
   { id: 'env_tutoring', label: 'Cours particuliers', flow: 'envelope', family: 'education', icon: 'GraduationCap' },
 
   /* ------------------------------- Animaux ------------------------------- */
@@ -222,7 +221,7 @@ export const CATEGORIES: Category[] = [
   { id: 'dis_subscriptions', label: 'Abonnements', flow: 'charge', family: 'loisirs', icon: 'Repeat', recurring: true, hint: 'Prélevés chaque mois' },
   { id: 'fix_streaming', label: 'Streaming', aliases: ['netflix', 'spotify', 'abonnement vidéo'], flow: 'charge', family: 'loisirs', icon: 'Monitor', recurring: true },
   { id: 'env_games', label: 'Jeux vidéo', flow: 'envelope', family: 'loisirs', icon: 'Zap' },
-  { id: 'env_reading', label: 'Livres et presse', flow: 'envelope', family: 'loisirs', icon: 'BookCheck' },
+  { id: 'env_reading', label: 'Livres et presse', flow: 'envelope', family: 'loisirs', icon: 'BookCheck', aliases: ['livre', 'journal', 'magazine', 'bd', 'manuel scolaire'] },
   { id: 'env_concerts', label: 'Concerts et spectacles', flow: 'envelope', family: 'loisirs', icon: 'Ticket' },
   { id: 'env_crafts', label: 'Loisirs créatifs', flow: 'envelope', family: 'loisirs', icon: 'Scissors' },
   { id: 'fix_sport', label: 'Sports et activités', flow: 'charge', family: 'loisirs', icon: 'Bike', recurring: true },
@@ -272,8 +271,9 @@ export const CATEGORIES: Category[] = [
   { id: 'debt_family', label: 'Dette envers un proche', flow: 'debt', family: 'dettes', icon: 'Users' },
 
   /* ------------------------------- Épargne ------------------------------- */
-  { id: 'sav_emergency', label: 'Fonds d’urgence', flow: 'saving', family: 'epargne', icon: 'Umbrella' },
-  { id: 'sav_buffer', label: 'Épargne de précaution', flow: 'saving', family: 'epargne', icon: 'ShieldCheck' },
+  // « Fonds d'urgence » et « épargne de précaution » sont deux noms du même
+  // matelas. Un seul poste, avec l'autre nom en synonyme de recherche.
+  { id: 'sav_emergency', label: 'Fonds d’urgence', flow: 'saving', family: 'epargne', icon: 'Umbrella', aliases: ['précaution', 'matelas', 'réserve de sécurité', 'imprévu'] },
   { id: 'sav_retirement', label: 'Épargne retraite', flow: 'saving', family: 'epargne', icon: 'Palmtree' },
   { id: 'sav_kids', label: 'Épargne pour enfants', flow: 'saving', family: 'epargne', icon: 'Baby' },
   { id: 'sav_travel', label: 'Épargne vacances', flow: 'saving', family: 'epargne', icon: 'Plane' },

@@ -1,4 +1,5 @@
 import clsx from 'clsx'
+import { Link } from 'react-router-dom'
 import { useApp, type ThemeChoice } from '../store/useApp'
 import { STRATEGIES, STRATEGY_BY_ID } from '../domain/strategy'
 import { Button, Card, CardHeader, Chip, Progress } from '../components/ui/primitives'
@@ -281,6 +282,28 @@ export function ProfileScreen() {
                 />
               </span>
             </button>
+
+            {/*
+              Quand les petits défis sont activés, leurs deux écrans doivent
+              être atteignables : la barre du bas ne tient que cinq onglets, et
+              les cinq sont déjà pris par les destinations du cahier des
+              charges. Ils vivent donc ici, au plus près de l'interrupteur qui
+              les a ouverts.
+            */}
+            {petitsDefis && (
+              <div className="mt-3 flex gap-2">
+                <Link to="/quetes" className="flex-1">
+                  <Button variant="outline" size="sm" full icon="ListChecks">
+                    Mes quêtes
+                  </Button>
+                </Link>
+                <Link to="/jardin" className="flex-1">
+                  <Button variant="outline" size="sm" full icon="Flower2">
+                    Mon jardin
+                  </Button>
+                </Link>
+              </div>
+            )}
 
             <div className="mt-5 rounded-2xl border border-line bg-surface-2 p-4">
               <p className="text-[0.85rem] font-semibold text-ink">Accessibilité</p>

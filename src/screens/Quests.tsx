@@ -3,10 +3,11 @@ import { useCascade } from '../lib/useCascade'
 import clsx from 'clsx'
 import { useApp } from '../store/useApp'
 import { CHALLENGES, estReussie, mesurer } from '../domain/challenges'
-import { CADENCE_META, levelFromXp, seasonForMonth, streakMultiplier } from '../domain/gamification'
+import { CADENCE_META, GROWTH_STAGES, levelFromXp, seasonForMonth, stageForLevel } from '../domain/gamification'
 import { STRATEGY_BY_ID } from '../domain/strategy'
 import { ChallengeCard } from '../components/ChallengeCard'
-import { Card, CardHeader, Chip, Progress } from '../components/ui/primitives'
+import { Card, CardHeader, Progress } from '../components/ui/primitives'
+import { Mascot } from '../components/Mascot'
 import { Icon } from '../components/Icon'
 import { monthKey } from '../lib/format'
 import type { ChallengeCadence } from '../domain/types'
@@ -26,7 +27,8 @@ export function Quests() {
 
   const season = seasonForMonth(monthKey(new Date()))
   const level = levelFromXp(profile.xp)
-  const multiplier = streakMultiplier(profile.streak.current)
+  const stage = stageForLevel(level.level)
+  const stageIndex = GROWTH_STAGES.findIndex((g) => g.id === stage.id)
   const strategy = STRATEGY_BY_ID[profile.strategyId]
   const featured = new Set(strategy?.featuredChallenges ?? [])
 
@@ -58,34 +60,46 @@ export function Quests() {
         </p>
       </header>
 
-      {/* Saison en cours */}
+      {/*
+        La carte de progression. Elle empilait saison, niveau, série et
+        multiplicateur sur une seule rangée de pastilles qui se chevauchaient
+        au moindre écran étroit — « Saison 4 · Repos » collé à un blurb collé
+        à trois puces. Elle est reconstruite en deux temps : la progression
+        d'abord, puisque c'est ce qu'on vient voir ; la saison ensuite, comme
+        un contexte.
+      */}
       <Card>
-        <div className="flex flex-wrap items-center gap-4 px-5 py-4">
-          <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-brand-soft text-brand-deep">
-            <Icon name={season.theme.icon} size={22} />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="font-display text-[1.1rem] leading-tight text-ink">{season.label}</p>
-            <p className="text-[0.82rem] text-ink-muted">{season.theme.blurb}</p>
+        <div className="px-5 pb-4 pt-5">
+          <div className="flex items-end justify-between gap-3">
+            <div className="min-w-0">
+              <p className="eyebrow">Votre progression</p>
+              <p className="mt-1 font-display text-[1.6rem] leading-none text-ink">
+                Niveau {level.level}
+              </p>
+              <p className="mt-1 text-[0.82rem] leading-snug text-ink-soft">{stage.label}</p>
+            </div>
+            <Mascot stageIndex={stageIndex} size={64} animate={false} />
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Chip tone="amber" icon="Sparkles">
-              Niveau {level.level}
-            </Chip>
-            <Chip tone="berry" icon="Flame">
-              Série {profile.streak.current} j
-            </Chip>
-            {multiplier > 1 && (
-              <Chip tone="orchid" icon="TrendingUp">
-                XP ×{multiplier}
-              </Chip>
-            )}
+
+          <div className="mt-4">
+            <Progress value={level.progress} tone="brand" height={8} label="Progression du niveau" />
+            <p className="tabular mt-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-[0.76rem] text-ink-muted">
+              <span>
+                {level.xpInLevel} / {level.xpForLevel} XP
+              </span>
+              <span>encore {level.xpForLevel - level.xpInLevel} XP avant le niveau {level.level + 1}</span>
+            </p>
           </div>
         </div>
-        <div className="px-5 pb-4">
-          <Progress value={level.progress} tone="amber" />
-          <p className="tabular mt-2 text-[0.75rem] text-ink-muted">
-            {level.xpInLevel} / {level.xpForLevel} XP avant le niveau {level.level + 1}
+
+        {/* La saison, et ce qu'elle suggère. Sur sa propre ligne : c'est une
+            phrase, pas une étiquette. */}
+        <div className="flex items-start gap-3 border-t border-line px-5 py-3.5">
+          <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand-deep">
+            <Icon name={season.theme.icon} size={16} />
+          </span>
+          <p className="min-w-0 flex-1 text-[0.82rem] leading-snug text-ink-soft">
+            <span className="font-semibold text-ink">{season.label}</span> — {season.theme.blurb}
           </p>
         </div>
       </Card>
