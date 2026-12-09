@@ -286,7 +286,7 @@ export function Layout() {
               )
             }
           >
-            <Avatar avatar={profile.avatar} displayName={name} size={32} />
+            <Avatar photo={profile.photo} avatar={profile.avatar} displayName={name} size={32} />
             <span className="min-w-0">
               <span className="block truncate text-[0.85rem] font-semibold leading-tight text-ink">{name}</span>
               <span className="block truncate text-[0.72rem] text-ink-muted">
@@ -339,7 +339,7 @@ export function Layout() {
               className="grid size-9 shrink-0 place-items-center rounded-full"
               aria-label="Profil"
             >
-              <Avatar avatar={profile.avatar} displayName={name} size={36} />
+              <Avatar photo={profile.photo} avatar={profile.avatar} displayName={name} size={36} />
             </NavLink>
           </div>
         </header>

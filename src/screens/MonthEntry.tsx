@@ -90,6 +90,26 @@ export function MonthEntry() {
   const ecarts = aUnePrevision(prevu) ? ecartsNotables(prevu, summary.totals) : []
   const locked = budget?.closed ?? false
 
+  /*
+   * Lignes saisies mais jamais pointées.
+   *
+   * Un montant posé sur une charge dit « voilà ce que ça coûte », pas
+   * « c'est réglé » : tant que la ligne n'est pas pointée, elle ne compte
+   * pas dans le disponible à ce jour. L'écart entre les deux chiffres est
+   * incompréhensible si rien ne signale ce qui reste à pointer — d'où le
+   * rappel, discret pendant le mois, et insistant au moment de clôturer.
+   */
+  const aPointer = (budget?.lines ?? []).filter((line) => {
+    const flow = CATEGORY_BY_ID[line.categoryId]?.flow
+    return (
+      line.amount > 0 &&
+      !line.paid &&
+      (flow === 'charge' || flow === 'debt' || flow === 'provision' || flow === 'saving')
+    )
+  })
+  const aPointerParPoste = (flow: Flow) =>
+    aPointer.filter((line) => CATEGORY_BY_ID[line.categoryId]?.flow === flow).length
+
   // Une catégorie peut porter plusieurs lignes : son montant est leur somme.
   const amountOf = (categoryId: string) =>
     (budget?.lines ?? [])
@@ -429,6 +449,15 @@ export function MonthEntry() {
                         : `${filled} ligne(s) saisie(s)`}
                   </span>
                 </span>
+                {vue === 'reel' && aPointerParPoste(flow) > 0 && (
+                  <span
+                    className="chip shrink-0 bg-amber-soft text-amber-deep"
+                    title="Des montants sont saisis sans dire s’ils ont été payés"
+                  >
+                    <Icon name="AlertCircle" size={12} />
+                    {aPointerParPoste(flow)} à pointer
+                  </span>
+                )}
                 <span className={clsx('tabular font-display text-xl', TONE[meta.tone].text)}>
                   {euro(vue === 'prevu' ? prevuParPoste[flow] : total)}
                 </span>
@@ -618,7 +647,7 @@ export function MonthEntry() {
                                       'flex h-7 items-center gap-1 rounded-full px-2 text-[0.7rem] font-semibold transition',
                                       line.paid
                                         ? 'bg-mint-soft text-mint-deep'
-                                        : 'text-ink-muted hover:bg-surface-2 hover:text-ink',
+                                        : 'bg-amber-soft text-amber-deep animate-pointer hover:bg-amber-soft',
                                     )}
                                   >
                                     <Icon name={line.paid ? 'Check' : 'Banknote'} size={12} />
@@ -884,6 +913,42 @@ export function MonthEntry() {
                 Mais posée maintenant, elle vaut mieux que reconstituée dans six
                 mois — c'est ce qui rendra l'histogramme de l'année lisible.
               */}
+              {/*
+                Clôturer sans avoir pointé, c'est figer un mois dont le
+                disponible est faux. On ne l'interdit pas — le bouton reste
+                actif — mais on le dit, une fois, au seul moment où c'est
+                encore réparable.
+              */}
+              {aPointer.length > 0 && (
+                <div className="mt-5 rounded-xl border border-amber/30 bg-amber-soft p-3.5">
+                  <p className="flex items-center gap-2 text-[0.82rem] font-semibold text-ink">
+                    <Icon name="AlertCircle" size={15} className="text-amber-deep" />
+                    {aPointer.length} ligne{aPointer.length > 1 ? 's' : ''} sans pointage
+                  </p>
+                  <p className="mt-1 text-[0.78rem] leading-snug text-ink-soft">
+                    {aPointer
+                      .slice(0, 3)
+                      .map((line) => line.label ?? CATEGORY_BY_ID[line.categoryId]?.label ?? '')
+                      .join(', ')}
+                    {aPointer.length > 3 ? `, et ${aPointer.length - 3} autre${aPointer.length - 3 > 1 ? 's' : ''}` : ''}
+                    . Tant qu’elles ne sont pas marquées « Payé », elles ne sont pas retirées de votre
+                    disponible à ce jour.
+                  </p>
+                  <div className="mt-2.5">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      icon="Check"
+                      onClick={() => {
+                        for (const line of aPointer) setLineDetails(month, lineKey(line), { paid: true })
+                      }}
+                    >
+                      Tout marquer comme payé
+                    </Button>
+                  </div>
+                </div>
+              )}
+
               {ecarts.length > 0 && (
                 <div className="mt-5 rounded-xl border border-amber/30 bg-amber-soft p-3.5">
                   <p className="flex items-center gap-2 text-[0.82rem] font-semibold text-ink">

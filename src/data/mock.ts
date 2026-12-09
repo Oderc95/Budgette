@@ -348,7 +348,9 @@ export const MOCK_PROFILE: Profile = {
   setup: {
     ageRange: '26-39 ans',
     scope: 'foyer',
+    couple: true,
     childrenCount: 2,
+    childrenAges: [8, 12],
     incomeKinds: ['salaire', 'independant'],
     incomeStability: 'mixte',
     chargeFamilies: ['logement', 'services', 'telecom', 'assurances'],

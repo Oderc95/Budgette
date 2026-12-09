@@ -620,3 +620,24 @@
     animation: none !important;
   }
 }
+
+/*
+ * Pastille « À payer » qui respire.
+ *
+ * Elle signale une ligne saisie dont on n'a pas dit si elle était réglée.
+ * Le battement est lent et faible — assez pour attirer l'œil qui balaie la
+ * liste, pas assez pour gêner la lecture. Il s'arrête pour qui demande
+ * moins d'animations.
+ */
+@keyframes pointer-respire {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+.animate-pointer {
+  animation: pointer-respire 2.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pointer { animation: none; }
+}

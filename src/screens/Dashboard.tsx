@@ -9,6 +9,7 @@ import { CountUp } from '../components/CountUp'
 import { Icon } from '../components/Icon'
 import { PremiersPas } from '../components/PremiersPas'
 import { PanneauOperation } from '../components/AjouterOperation'
+import { PanneauEcheance } from '../components/PlanifierEcheance'
 import { pocketBalance, summarize } from '../domain/budget'
 import { CATEGORY_BY_ID } from '../domain/categories'
 import { libellePoint, prochainPoint } from '../domain/rappel'
@@ -43,6 +44,7 @@ export function Dashboard() {
 
   const kpiRef = useCascade<HTMLDivElement>(':scope > *', [], { step: 60 })
   const [operation, setOperation] = useState(false)
+  const [echeance, setEcheance] = useState(false)
 
   /*
    * Le prochain point budget, tel que le rythme déclaré le place. Il est
@@ -104,6 +106,7 @@ export function Dashboard() {
   return (
     <div className="flex flex-col gap-5">
       <PanneauOperation ouvert={operation} month={month} onClose={() => setOperation(false)} />
+      <PanneauEcheance ouvert={echeance} month={month} onClose={() => setEcheance(false)} />
 
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
@@ -230,11 +233,9 @@ export function Dashboard() {
             </ul>
           )}
           <div className="px-5 pb-4">
-            <Link to="/annee">
-              <Button size="sm" variant="outline" icon="Plus" full>
-                Ajouter une échéance
-              </Button>
-            </Link>
+            <Button size="sm" variant="outline" icon="Plus" full onClick={() => setEcheance(true)}>
+              Ajouter une échéance
+            </Button>
           </div>
         </Card>
 

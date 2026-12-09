@@ -4,23 +4,40 @@ import { TONE } from './ui/tone'
 import { EMBLEME_BY_ID } from '../lib/emblemes'
 
 /**
- * Emblème de profil, ou initiale à défaut.
+ * Photo de profil, emblème, ou initiale à défaut.
  *
- * Sans emblème choisi, l'initiale du prénom tient sa place : un profil neuf
- * n'a pas de trou à l'endroit où l'on cherche son visage.
+ * Les trois se valent à l'affichage et occupent exactement la même place :
+ * un profil neuf n'a pas de trou à l'endroit où l'on cherche son visage.
  */
 export function Avatar({
+  photo,
   avatar,
   displayName,
   size = 40,
   className,
 }: {
+  photo?: string
   avatar?: string
   displayName: string
   size?: number
   className?: string
 }) {
   const embleme = avatar ? EMBLEME_BY_ID[avatar] : undefined
+
+  /* La photo passe avant l'emblème : un visage dit mieux « c'est moi ». */
+  if (photo) {
+    return (
+      <img
+        src={photo}
+        alt=""
+        /* Le rayon par défaut cède la place à celui que l'appelant impose :
+           la pastille de la barre est ronde, la vignette du profil est
+           arrondie comme sa carte. */
+        className={clsx('shrink-0 object-cover', className?.includes('rounded') ? undefined : 'rounded-full', className)}
+        style={{ width: size, height: size }}
+      />
+    )
+  }
 
   if (!embleme) {
     return (

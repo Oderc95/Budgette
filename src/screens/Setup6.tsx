@@ -181,6 +181,7 @@ export function Setup6() {
   const [prenom, setPrenom] = useState(profile.displayName)
   const [reponses, setReponses] = useState<Setup>({
     scope: 'personnel',
+    couple: false,
     childrenCount: 0,
     incomeKinds: ['salaire'],
     incomeStability: 'stable',
@@ -295,6 +296,18 @@ export function Setup6() {
                   />
                   {reponses.scope === 'foyer' && (
                     <>
+                      {/* Vivre à deux change le partage des charges et les parts fiscales. */}
+                      <p className="text-[0.8rem] font-semibold text-ink-soft">Vivez-vous en couple ?</p>
+                      <Option
+                        actif={reponses.couple === true}
+                        label="Oui, à deux"
+                        onClick={() => maj('couple', true)}
+                      />
+                      <Option
+                        actif={reponses.couple === false}
+                        label="Non, je vis seul·e"
+                        onClick={() => maj('couple', false)}
+                      />
                       <label className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-3 py-2.5">
                         <span className="text-[0.86rem] text-ink">Enfants à charge</span>
                         <input

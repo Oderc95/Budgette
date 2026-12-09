@@ -123,6 +123,10 @@ interface AppState {
   setDisplayName: (displayName: string) => void
   /** Emblème du profil. `undefined` revient à l'initiale du prénom. */
   setAvatar: (avatar: string | undefined) => void
+  /** Photo de profil encodée, ou `undefined` pour la retirer. */
+  setPhoto: (photo: string | undefined) => void
+  /** Situation de foyer : couple, nombre d'enfants, âges. */
+  setFoyer: (foyer: { couple?: boolean; childrenCount?: number; childrenAges?: number[] }) => void
   /** Enregistre les réponses du questionnaire d'arrivée en six étapes. */
   completeSetup: (input: { displayName: string; setup: Setup }) => void
   setTheme: (theme: ThemeChoice) => void
@@ -327,6 +331,20 @@ export const useApp = create<AppState>()(
 
       setAvatar: (avatar) => set((state) => ({ profile: { ...state.profile, avatar } })),
 
+      setPhoto: (photo) => set((state) => ({ profile: { ...state.profile, photo } })),
+
+      /*
+       * Le foyer ne se modifie que si le questionnaire a été rempli : sans
+       * lui, il n'y a pas de `setup` à compléter, et inventer des réponses
+       * par défaut ferait passer le questionnaire pour fait.
+       */
+      setFoyer: (foyer) =>
+        set((state) => {
+          const setup = state.profile.setup
+          if (!setup) return {}
+          return { profile: { ...state.profile, setup: { ...setup, ...foyer } } }
+        }),
+
       setDisplayName: (displayName) =>
         set((state) => ({ profile: { ...state.profile, displayName: displayName.trim() } })),
 
@@ -413,8 +431,26 @@ export const useApp = create<AppState>()(
         if (!budget || budget.closed) return
 
         const cible = operation.key ?? operation.categoryId
-        const actuel = budget.lines.find((l) => lineKey(l) === cible)?.amount ?? 0
-        get().setLine(month, operation.categoryId, actuel + operation.amount, operation.key)
+        const ligne = budget.lines.find((l) => lineKey(l) === cible)
+        const actuel = ligne?.amount ?? 0
+        const cumul = actuel + operation.amount
+        get().setLine(month, operation.categoryId, cumul, operation.key)
+
+        /*
+         * Une opération, c'est de l'argent qui a bougé : la ligne doit donc
+         * se pointer toute seule. Sans cela, « charges payées » restait à
+         * zéro alors qu'on venait de payer, et il fallait deviner qu'un
+         * second geste attendait ailleurs.
+         *
+         * Le pointage n'est posé qu'une fois le montant prévu atteint : un
+         * acompte de 300 € sur un loyer de 745 € n'a pas soldé le loyer, et
+         * l'annoncer payé serait un mensonge plus coûteux que l'oubli.
+         */
+        const flow = CATEGORY_BY_ID[operation.categoryId]?.flow
+        const sePointe = flow === 'charge' || flow === 'debt' || flow === 'saving' || flow === 'provision'
+        if (sePointe && cumul >= (ligne?.planned ?? 0)) {
+          get().setLineDetails(month, cible, { paid: true })
+        }
 
         set((state) => ({
           budgets: state.budgets.map((b) =>
