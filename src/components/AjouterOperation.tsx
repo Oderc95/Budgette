@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import clsx from 'clsx'
 import { useApp } from '../store/useApp'
@@ -7,6 +7,7 @@ import { Button } from './ui/primitives'
 import { TONE } from './ui/tone'
 import { Icon } from './Icon'
 import { euro, monthLabel } from '../lib/format'
+import { useBoutonRetour } from '../lib/useBoutonRetour'
 
 /**
  * Ajouter une opération.
@@ -82,6 +83,16 @@ export function AjouterOperation({
           (c.aliases ?? []).some(correspond)),
     ).slice(0, terme.length === 0 ? 8 : 20)
   }, [recherche, sens])
+
+  /*
+   * Le bouton retour défait le dernier geste plutôt que de tout fermer :
+   * revenir au choix du poste si l'on est sur le montant, fermer sinon.
+   */
+  const reculer = useCallback(() => {
+    if (choisie) setChoisie(null)
+    else onClose()
+  }, [choisie, onClose])
+  useBoutonRetour(true, reculer)
 
   const categorie = choisie ? CATEGORY_BY_ID[choisie] : null
   const valeur = Math.max(0, Number(montant))

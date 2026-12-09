@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import clsx from 'clsx'
 import { useApp } from '../store/useApp'
@@ -7,6 +7,7 @@ import type { Family, Setup } from '../domain/types'
 import { Ambient, Button } from '../components/ui/primitives'
 import { Icon } from '../components/Icon'
 import { Logo } from '../components/Logo'
+import { useBoutonRetour } from '../lib/useBoutonRetour'
 
 /**
  * Questionnaire d'arrivée, en six étapes.
@@ -171,6 +172,7 @@ function Option({ actif, label, detail, onClick }: { actif: boolean; label: stri
 
 export function Setup6() {
   const completeSetup = useApp((s) => s.completeSetup)
+  const annuler = useApp((s) => s.cancelSignUp)
   const profile = useApp((s) => s.profile)
   const petitsDefis = useApp((s) => s.petitsDefis)
   const setPetitsDefis = useApp((s) => s.setPetitsDefis)
@@ -190,6 +192,19 @@ export function Setup6() {
     taxEstimate: false,
     sharing: null,
   })
+
+  // Le bouton retour du téléphone fait la même chose que celui de l'écran :
+  // une étape en arrière, et à la première, l'abandon.
+  const reculer = useCallback(() => {
+    setEtape((v) => {
+      if (v === 0) {
+        annuler()
+        return 0
+      }
+      return v - 1
+    })
+  }, [annuler])
+  useBoutonRetour(true, reculer)
 
   const maj = <K extends keyof Setup>(cle: K, valeur: Setup[K]) =>
     setReponses((r) => ({ ...r, [cle]: valeur }))
@@ -458,11 +473,22 @@ export function Setup6() {
           >
             {etape === 5 ? 'Créer mon interface' : 'Continuer'}
           </Button>
-          {etape > 0 && (
-            <Button variant="ghost" size="sm" full icon="ArrowLeft" onClick={() => setEtape((v) => v - 1)}>
-              Retour
-            </Button>
-          )}
+          {/*
+            Le retour existe à toutes les étapes, y compris la première, où il
+            ramène à l'écran de connexion. Sans lui, toucher « Créer un
+            compte » enfermait : plus aucun moyen de revenir en arrière, pas
+            même le bouton du téléphone, l'application n'ayant pas d'historique
+            de navigation à ce stade.
+          */}
+          <Button
+            variant="ghost"
+            size="sm"
+            full
+            icon="ArrowLeft"
+            onClick={() => (etape === 0 ? annuler() : setEtape((v) => v - 1))}
+          >
+            {etape === 0 ? 'Annuler' : 'Retour'}
+          </Button>
           <p className="text-center text-[0.72rem] text-ink-muted">Vos choix restent modifiables.</p>
         </div>
       </div>

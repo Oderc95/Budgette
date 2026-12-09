@@ -110,6 +110,14 @@ interface AppState {
   signIn: () => void
   /** Compte neuf et vide, qui passe par le questionnaire d'arrivée. */
   signUp: () => void
+  /**
+   * Abandonne une création de compte en cours et revient à la connexion.
+   *
+   * Sans elle, toucher « Créer un compte » enfermait dans le questionnaire :
+   * aucun chemin de retour, pas même le bouton du téléphone, l'écran
+   * d'arrivée n'étant pas une route de l'historique.
+   */
+  cancelSignUp: () => void
   signOut: () => void
   completeOnboarding: (input: { strategyId: string; goal: Goal | null; displayName?: string }) => void
   setDisplayName: (displayName: string) => void
@@ -284,6 +292,7 @@ export const useApp = create<AppState>()(
 
       signIn: () => set({ authenticated: true }),
       signUp: () => set({ ...vierge(), authenticated: true }),
+      cancelSignUp: () => set({ authenticated: false, onboarded: true }),
       signOut: () => set({ authenticated: false }),
 
       completeOnboarding: ({ strategyId, goal, displayName }) =>
