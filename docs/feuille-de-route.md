@@ -1,5 +1,32 @@
 # Feuille de route
 
+> Depuis le 9 décembre 2026, la référence du produit est
+> [`cahier-des-charges.md`](cahier-des-charges.md). Cette feuille de route dit
+> dans quel ordre on y arrive ; le cahier des charges dit où l'on va. En cas de
+> désaccord, c'est lui qui tranche.
+
+## Phase 0 — Réalignement sur le cahier des charges *(livrée)*
+
+- [x] Palette neutre et rose, à la place du verger au couchant
+- [x] Six postes du mois, dont les provisions
+- [x] Disponible à ce jour et reste estimé en fin de mois, distingués partout
+- [x] 125 catégories rangées en dix-huit familles
+- [x] « Mon mois » : bascule budget prévu / budget réel, prévision par ligne
+- [x] Écran Projets : ajouter une somme, enregistrer une utilisation, historique
+- [x] Accueil ramené au tableau de bord de la maquette
+- [x] « Mon année » : anneau des revenus cumulés, statuts Clôturé / En cours / À préparer
+- [x] Questionnaire d'arrivée en six étapes, partage des charges du foyer compris
+- [x] Profil : synthèse de la configuration, interrupteur des petits défis
+- [x] Navigation ramenée à cinq destinations
+- [x] Opérations datées, avec recherche par synonymes
+
+Reste de la phase, non livré :
+
+- [ ] Les opérations consomment l'enveloppe plutôt que de s'y ajouter
+- [ ] Calcul de l'estimation de l'impôt sur le revenu (le réglage existe, pas le calcul)
+- [ ] Avatar de profil
+- [ ] Rappel à l'heure du moment préféré
+
 ## Phase 1 — Prototype d'interface *(livrée)*
 
 Application navigable, jeu de démonstration entièrement fictif, authentification simulée.
@@ -9,7 +36,7 @@ Objectif : valider l'ergonomie et le ton avant d'écrire la moindre migration de
 - [x] Modèle de domaine et moteur de calcul budgétaire
 - [x] Moteur de stratégie piloté par l'objectif déclaré
 - [x] Moteur de gamification : niveaux, paliers, saisons, défis, badges
-- [x] Sept écrans, dont la console d'administration
+- [x] Les écrans de l'application, dont la console d'administration
 - [x] Parcours automatisé en navigateur, sans erreur console
 
 ## Phase 2 — Socle Supabase

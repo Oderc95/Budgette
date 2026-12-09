@@ -44,6 +44,13 @@ qui dit si le mois a tenu.
 
 Le détail figure dans [`docs/securite-et-conformite.md`](docs/securite-et-conformite.md).
 
+## La référence du produit
+
+[`docs/cahier-des-charges.md`](docs/cahier-des-charges.md) transcrit le cahier des charges remis le
+9 décembre 2026 et la planche de catégories fournie avec lui. **C'est lui qui tranche** en cas de
+désaccord avec le code : les écrans, les six postes du mois, le questionnaire en six étapes et les
+dix-huit familles de catégories en viennent.
+
 ## Démarrer
 
 ```bash
