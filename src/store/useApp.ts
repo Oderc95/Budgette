@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
 import type {
   ChallengeCadence,
+  Setup,
   ChallengeProgress,
   Friend,
   Goal,
@@ -112,6 +113,8 @@ interface AppState {
   signOut: () => void
   completeOnboarding: (input: { strategyId: string; goal: Goal | null; displayName?: string }) => void
   setDisplayName: (displayName: string) => void
+  /** Enregistre les réponses du questionnaire d'arrivée en six étapes. */
+  completeSetup: (input: { displayName: string; setup: Setup }) => void
   setTheme: (theme: ThemeChoice) => void
   setActiveMonth: (month: MonthKey) => void
   setLine: (month: MonthKey, categoryId: string, amount: number, key?: string) => void
@@ -283,6 +286,17 @@ export const useApp = create<AppState>()(
             ...state.profile,
             strategyId,
             displayName: displayName?.trim() || state.profile.displayName,
+          },
+        })),
+
+      completeSetup: ({ displayName, setup }) =>
+        set((state) => ({
+          onboarded: true,
+          authenticated: true,
+          profile: {
+            ...state.profile,
+            displayName: displayName.trim() || state.profile.displayName,
+            setup,
           },
         })),
 

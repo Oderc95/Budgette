@@ -2,7 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { useApp } from './store/useApp'
 import { SignIn } from './screens/SignIn'
-import { Onboarding } from './screens/Onboarding'
+import { Setup6 } from './screens/Setup6'
 import { Dashboard } from './screens/Dashboard'
 import { MonthEntry } from './screens/MonthEntry'
 import { Year } from './screens/Year'
@@ -32,7 +32,7 @@ export function App() {
   const ouvertes = sectionsOuvertes({ budgets, goals, profile, activeMonth, petitsDefis })
 
   if (!authenticated) return <SignIn />
-  if (!onboarded) return <Onboarding />
+  if (!onboarded) return <Setup6 />
 
   return (
     <Routes>

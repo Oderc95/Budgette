@@ -313,6 +313,46 @@ export interface Streak {
 
 export type UserRole = 'user' | 'admin'
 
+/**
+ * Réponses au questionnaire d'arrivée, en six étapes.
+ *
+ * Elles ne servent pas qu'à remplir une fiche : elles décident de ce que
+ * l'application met en avant. Le cahier des charges demande que la
+ * configuration s'adapte « progressivement » à la situation, au rythme et
+ * aux besoins déclarés.
+ */
+export interface Setup {
+  /** Tranche d'âge, facultative. */
+  ageRange?: string
+  /** Budget individuel, ou budget du foyer. */
+  scope: 'personnel' | 'foyer'
+  childrenCount: number
+  /** Types de revenus déclarés. */
+  incomeKinds: string[]
+  /** Régularité des revenus : elle change tout au prévisionnel. */
+  incomeStability: 'stable' | 'variable' | 'mixte'
+  /** Familles de charges à suivre. */
+  chargeFamilies: string[]
+  /** Familles de dépenses à suivre. */
+  expenseFamilies: string[]
+  /** Rythme de suivi déclaré. */
+  rhythm: 'quotidien' | 'hebdomadaire' | 'mensuel' | 'ponctuel'
+  /** Moment préféré du point budget, facultatif (« Dimanche soir »). */
+  moment?: string
+  /** Ce que l'accueil met en avant. */
+  presentation: 'essentiel' | 'anticipation' | 'detail'
+  /** Pays, pour l'estimation de l'impôt sur le revenu. */
+  country?: 'FR' | 'autre'
+  /** Estimation de l'impôt sur le revenu activée. */
+  taxEstimate: boolean
+  /**
+   * Partage des charges communes du foyer. `null` pour un budget individuel.
+   */
+  sharing: 'moitie' | 'prorata' | 'montant_fixe' | null
+  /** Horodatage de la fin du questionnaire. */
+  completedAt?: string
+}
+
 export interface Profile {
   /** Pseudo unique, la poignée par laquelle les amis vous trouvent. */
   pseudo: string
@@ -332,6 +372,10 @@ export interface Profile {
     privacyAcceptedAt?: string
     analyticsOptIn: boolean
   }
+  /** Avatar, facultatif : une image encodée ou une URL. */
+  avatar?: string
+  /** Réponses au questionnaire d'arrivée. Absent, il reste à remplir. */
+  setup?: Setup
 }
 
 /* ------------------------------- Social -------------------------------- */
