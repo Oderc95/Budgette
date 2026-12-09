@@ -214,6 +214,20 @@ function prevuDe(categoryId: string, amount: number, index: number): number {
   return Math.max(10, Math.round((amount + ecart) / 10) * 10)
 }
 
+/**
+ * Une ligne est-elle pointée comme payée ?
+ *
+ * Ne concerne que les postes qui se pointent — charges, dettes, épargne,
+ * provisions. Les revenus et les enveloppes ne portent pas de pointage : un
+ * revenu saisi est un revenu reçu, une dépense d'enveloppe est déjà faite.
+ */
+function estPointe(categoryId: string, closed: boolean, index: number): boolean | undefined {
+  const flow = CATEGORY_BY_ID[categoryId]?.flow
+  if (flow !== 'charge' && flow !== 'debt' && flow !== 'saving' && flow !== 'provision') return undefined
+  // Dans le mois en cours, deux lignes sur trois sont déjà prélevées.
+  return closed || index % 3 !== 2
+}
+
 export const MOCK_BUDGETS: MonthBudget[] = MONTHS.map(({ month, closed, mood, rows }, moisIndex) => ({
   month,
   closed,
@@ -228,6 +242,16 @@ export const MOCK_BUDGETS: MonthBudget[] = MONTHS.map(({ month, closed, mood, ro
         // Le report de fin de mois ne se prévoit pas : il est écrit par la
         // clôture du mois précédent.
         categoryId === 'inc_carryover' ? undefined : prevuDe(categoryId, amount, moisIndex + index),
+      /*
+       * Pointage des paiements. Sans lui, « charges payées » et « disponible
+       * à ce jour » resteraient à zéro sur tout le jeu de démonstration : ces
+       * deux chiffres ne comptent que ce qui est réellement passé.
+       *
+       * Un mois clôturé a tout réglé, par définition. Le mois en cours est à
+       * mi-parcours : les prélèvements du début de mois sont passés, le reste
+       * attend. C'est ce qui donne un « à payer » non nul à l'écran.
+       */
+      paid: estPointe(categoryId, closed, index),
       ...LINE_DETAILS[month]?.[categoryId],
     })),
 }))

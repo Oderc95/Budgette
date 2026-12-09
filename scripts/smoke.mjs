@@ -63,7 +63,7 @@ for (const theme of ['light', 'dark']) {
   await shoot(page, `01-connexion-${theme}`, 1440, 900)
 
   await page.getByRole('button', { name: 'Se connecter' }).click()
-  await page.waitForSelector('text=Où part mon argent', { timeout: 15000 })
+  await page.waitForSelector('text=Votre mois en un coup d’œil', { timeout: 15000 })
 
   // « Se connecter » reprend le compte de démonstration : il est déjà rempli,
   // rien ne s'interpose entre la connexion et l'accueil.
@@ -74,9 +74,10 @@ for (const theme of ['light', 'dark']) {
   const routes = [
     ['mois', '03-mon-mois'],
     ['annee', '14-mon-annee'],
-    ['quetes', '04-quetes'],
-    ['objectifs', '05-objectifs'],
-    ['jardin', '06-jardin'],
+    ['projets', '04-projets'],
+    ['quetes', '05-quetes'],
+    ['objectifs', '06-objectifs'],
+    ['jardin', '11-jardin'],
     ['profil', '07-profil'],
     ['admin', '08-admin'],
   ]
