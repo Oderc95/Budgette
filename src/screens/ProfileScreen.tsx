@@ -12,7 +12,8 @@ import { CATEGORY_BY_ID } from '../domain/categories'
 import { CGU, CONFIDENTIALITE, type Document } from '../domain/legal'
 import { Lecture } from './Consentement'
 import { compositionFoyer } from '../domain/foyer'
-import { estimerImpot } from '../domain/impot'
+import { estimerImpot, partsFiscales } from '../domain/impot'
+import { declarationCommune, estParentIsole } from '../domain/foyer'
 import type { Profile, Setup } from '../domain/types'
 import { vignette } from '../lib/photo'
 import { dateLabel, euro } from '../lib/format'
@@ -670,6 +671,30 @@ function MonFoyer({ setup }: { setup: Setup }) {
           </Choix>
         </div>
 
+        {/*
+          Marié ou pacsé, on déclare ensemble et le foyer compte deux parts.
+          En concubinage, chacun déclare pour soi : la distinction change le
+          calcul du quotient familial du tout au tout.
+        */}
+        {setup.couple && (
+          <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl border border-line bg-surface px-3 py-2.5">
+            <input
+              type="checkbox"
+              checked={declarationCommune(setup)}
+              onChange={(event) => setFoyer({ declarationCommune: event.target.checked })}
+              className="size-5 shrink-0 accent-[var(--c-brand)]"
+            />
+            <span className="min-w-0">
+              <span className="block text-[0.86rem] leading-snug text-ink">
+                Nous déclarons nos revenus ensemble
+              </span>
+              <span className="mt-0.5 block text-[0.76rem] leading-snug text-ink-muted">
+                Mariage ou PACS. En concubinage, chacun déclare de son côté.
+              </span>
+            </span>
+          </label>
+        )}
+
         <p className="mt-4 text-[0.8rem] font-semibold text-ink-soft">Enfants à charge</p>
         <div className="mt-2 flex items-center gap-3">
           <Button
@@ -716,6 +741,40 @@ function MonFoyer({ setup }: { setup: Setup }) {
             </div>
           </div>
         )}
+
+        {/*
+          La case T de la déclaration : une personne seule avec un enfant a
+          deux parts, pas une et demie, dès lors qu'elle l'élève seule.
+        */}
+        {!setup.couple && setup.childrenCount > 0 && (
+          <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl border border-line bg-surface px-3 py-2.5">
+            <input
+              type="checkbox"
+              checked={estParentIsole(setup)}
+              onChange={(event) => setFoyer({ parentIsole: event.target.checked })}
+              className="size-5 shrink-0 accent-[var(--c-brand)]"
+            />
+            <span className="min-w-0">
+              <span className="block text-[0.86rem] leading-snug text-ink">
+                J’élève {setup.childrenCount > 1 ? 'mes enfants' : 'mon enfant'} seul·e
+              </span>
+              <span className="mt-0.5 block text-[0.76rem] leading-snug text-ink-muted">
+                Case T : le premier enfant compte pour une part entière. À décocher en cas de garde
+                alternée ou de vie en concubinage.
+              </span>
+            </span>
+          </label>
+        )}
+
+        {/* Le nombre de parts qui en découle, écrit noir sur blanc. */}
+        <p className="mt-3 flex items-baseline justify-between gap-3 rounded-xl bg-surface-2 px-3 py-2.5">
+          <span className="text-[0.82rem] text-ink-soft">Parts fiscales du foyer</span>
+          <span className="tabular font-display text-lg text-brand-deep">
+            {partsFiscales(declarationCommune(setup), setup.childrenCount, estParentIsole(setup))
+              .toString()
+              .replace('.', ',')}
+          </span>
+        </p>
 
         {/*
           Dire à quoi cela sert évite que la question paraisse indiscrète :
@@ -877,10 +936,17 @@ function EstimationFiscale({ setup, revenuAnnuel }: { setup: Setup; revenuAnnuel
     )
   }
 
+  /*
+   * La situation fiscale se lit sur les réponses du foyer, pas sur le
+   * périmètre du budget. Suivre « le budget de mon foyer » en étant seul
+   * avec un enfant donnait deux parts à une personne qui n'en a qu'une, et
+   * sous-estimait l'impôt d'autant.
+   */
   const estimation = estimerImpot({
     revenuAnnuel,
-    couple: setup.scope === 'foyer',
+    declarationCommune: declarationCommune(setup),
     enfants: setup.childrenCount,
+    parentIsole: estParentIsole(setup),
   })
 
   return (

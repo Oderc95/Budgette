@@ -17,10 +17,10 @@
  * Barème progressif, revenus 2025 déclarés en 2026, par part de quotient
  * familial.
  *
- * Relevé en décembre 2026 sur des sources privées concordantes, non sur le
- * Journal officiel. À confirmer sur impots.gouv.fr avant tout usage qui
- * dépasserait l'ordre de grandeur — et à remettre à jour chaque année, ce
- * barème étant revalorisé par la loi de finances.
+ * Vérifié en décembre 2026 contre la brochure pratique 2026 de la DGFiP et
+ * le BOFiP : tranches indexées de 0,9 % par l'article 4 de la loi de
+ * finances pour 2026. À remettre à jour chaque année, ce barème étant
+ * revalorisé par chaque loi de finances.
  */
 export const BAREME = [
   { jusqua: 11_600, taux: 0 },
@@ -37,16 +37,46 @@ const ABATTEMENT = 0.1
  * Plafond de l'avantage procuré par chaque demi-part supplémentaire au-delà
  * des parts du foyer lui-même. Sans lui, un foyer aisé verrait ses enfants
  * effacer son impôt.
+ *
+ * Revenus 2025, brochure pratique 2026 de la DGFiP.
  */
 const PLAFOND_DEMI_PART = 1_807
+
+/**
+ * Plafond propre à la part entière du premier enfant d'un parent isolé.
+ *
+ * Le parent qui élève seul son enfant coche la case T : son premier enfant
+ * lui vaut une part entière au lieu d'une demi-part. L'avantage procuré par
+ * ces deux demi-parts n'est pas plafonné à deux fois le plafond ordinaire
+ * mais à un montant propre, plus élevé. Les demi-parts suivantes retombent
+ * sous le plafond ordinaire.
+ *
+ * Revenus 2025 : 4 262 €, soit les 4 224 € des revenus 2024 indexés de
+ * 0,9 % comme le reste du barème.
+ */
+const PLAFOND_PARENT_ISOLE = 4_262
 
 export interface SituationFiscale {
   /** Revenu net annuel avant abattement. */
   revenuAnnuel: number
-  /** Un couple compte deux parts, une personne seule une seule. */
-  couple: boolean
+  /**
+   * Déclaration commune : mariage ou PACS, et deux parts.
+   *
+   * Vivre en couple ne suffit pas. Deux concubins déclarent séparément et
+   * comptent une part chacun : les compter pour deux diviserait leur revenu
+   * par deux et sous-estimerait l'impôt de chacun.
+   */
+  declarationCommune: boolean
   /** Enfants à charge. */
   enfants: number
+  /**
+   * Parent isolé, case T de la déclaration.
+   *
+   * Réservé à qui vit seul et supporte la charge exclusive ou principale de
+   * l'enfant — la vie en concubinage l'exclut. La condition s'apprécie au
+   * 1er janvier de l'année d'imposition.
+   */
+  parentIsole?: boolean
 }
 
 export interface EstimationImpot {
@@ -67,14 +97,15 @@ export interface EstimationImpot {
  * Parts du quotient familial.
  *
  * Une demi-part par enfant pour les deux premiers, une part entière à partir
- * du troisième. Le cas du parent isolé n'est pas traité : le questionnaire ne
- * demande pas la situation matrimoniale, et deviner serait pire que ne rien
- * dire.
+ * du troisième. Le parent isolé qui coche la case T compte son premier
+ * enfant pour une part entière, et non pour une demi-part : une personne
+ * seule avec un enfant a donc deux parts, pas une et demie.
  */
-export function partsFiscales(couple: boolean, enfants: number): number {
-  const base = couple ? 2 : 1
+export function partsFiscales(declarationCommune: boolean, enfants: number, parentIsole = false): number {
+  const base = declarationCommune ? 2 : 1
   const demiParts = Math.min(enfants, 2) * 0.5 + Math.max(0, enfants - 2)
-  return base + demiParts
+  const caseT = parentIsole && !declarationCommune && enfants > 0 ? 0.5 : 0
+  return base + demiParts + caseT
 }
 
 /** Impôt dû sur un revenu, pour un nombre de parts donné. */
@@ -99,9 +130,10 @@ function tauxMarginal(revenuImposable: number, parts: number): number {
 
 export function estimerImpot(situation: SituationFiscale): EstimationImpot {
   const revenuImposable = Math.max(0, Math.round(situation.revenuAnnuel * (1 - ABATTEMENT)))
-  const parts = partsFiscales(situation.couple, situation.enfants)
-  const partsDuFoyer = situation.couple ? 2 : 1
-  const demiPartsEnPlus = (parts - partsDuFoyer) * 2
+  const caseT = Boolean(situation.parentIsole) && !situation.declarationCommune && situation.enfants > 0
+  const parts = partsFiscales(situation.declarationCommune, situation.enfants, caseT)
+  const partsDuFoyer = situation.declarationCommune ? 2 : 1
+  const demiPartsEnPlus = Math.round((parts - partsDuFoyer) * 2)
 
   /*
    * Le plafonnement se mesure par comparaison : on calcule l'impôt avec les
@@ -111,7 +143,13 @@ export function estimerImpot(situation: SituationFiscale): EstimationImpot {
   const sansEnfants = impotBrut(revenuImposable, partsDuFoyer)
   const avecEnfants = impotBrut(revenuImposable, parts)
   const avantage = sansEnfants - avecEnfants
-  const avantageMaximal = demiPartsEnPlus * PLAFOND_DEMI_PART
+  /*
+   * Le parent isolé plafonne à part les deux demi-parts de son premier
+   * enfant ; tout le reste suit le plafond ordinaire.
+   */
+  const avantageMaximal = caseT
+    ? PLAFOND_PARENT_ISOLE + Math.max(0, demiPartsEnPlus - 2) * PLAFOND_DEMI_PART
+    : demiPartsEnPlus * PLAFOND_DEMI_PART
   const plafonnementApplique = Math.max(0, avantage - avantageMaximal)
 
   const impot = Math.max(0, Math.round(avecEnfants + plafonnementApplique))

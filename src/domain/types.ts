@@ -359,6 +359,19 @@ export interface Setup {
   scope: 'personnel' | 'foyer'
   /** Vie de couple déclarée : elle change le partage des charges. */
   couple?: boolean
+  /**
+   * Déclaration commune : mariage ou PACS.
+   *
+   * Distincte de `couple`, parce que deux concubins vivent en couple mais
+   * déclarent séparément : une part chacun, et pas de case T.
+   */
+  declarationCommune?: boolean
+  /**
+   * Parent isolé, case T : vit seul et élève seul le ou les enfants.
+   *
+   * Le premier enfant vaut alors une part entière au lieu d'une demi-part.
+   */
+  parentIsole?: boolean
   childrenCount: number
   /**
    * Âge de chaque enfant à charge, dans l'ordre de saisie.
