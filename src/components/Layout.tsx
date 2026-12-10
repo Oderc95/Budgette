@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useApp } from '../store/useApp'
 import { Icon } from './Icon'
 import { Toaster } from './Toaster'
+import { Tutoriel } from './Tutoriel'
 import { BilanCloture } from './BilanCloture'
 import { levelFromXp, stageForLevel, GROWTH_STAGES, seasonForMonth } from '../domain/gamification'
 import { Ambient, Progress } from './ui/primitives'
@@ -391,6 +392,8 @@ export function Layout() {
 
       <BilanCloture />
       <Toaster />
+      {/* Les leçons se posent au-dessus de tout, barre de navigation comprise. */}
+      <Tutoriel />
       </div>
     </>
   )

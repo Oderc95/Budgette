@@ -8,6 +8,7 @@ import { TONE } from './ui/tone'
 import { Icon } from './Icon'
 import { euro, monthLabel } from '../lib/format'
 import { useBoutonRetour } from '../lib/useBoutonRetour'
+import { useLecon } from '../lib/useLecon'
 
 /**
  * Ajouter une opération.
@@ -71,6 +72,9 @@ export function AjouterOperation({
     (l) => CATEGORY_BY_ID[l.categoryId]?.flow === 'income' && l.amount > 0,
   )
   const [sens, setSens] = useState<'depense' | 'rentree'>(aDesRevenus ? 'depense' : 'rentree')
+
+  // Le sens décide de tout le reste : c'est ce qu'il faut expliquer d'abord.
+  useLecon('operation', true)
   const [recherche, setRecherche] = useState('')
   const [choisie, setChoisie] = useState<string | null>(null)
   const [montant, setMontant] = useState('')
@@ -154,7 +158,7 @@ export function AjouterOperation({
           poste à zéro : un salaire n'est pas une catégorie de dépense, garder
           la sélection n'aurait pas de sens.
         */}
-        <div className="flex gap-1.5 rounded-full border border-line bg-surface-2 p-1">
+        <div className="flex gap-1.5 rounded-full border border-line bg-surface-2 p-1" data-lecon="sens">
           {SENS.map((option) => (
             <button
               key={option.id}

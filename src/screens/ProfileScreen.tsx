@@ -74,6 +74,8 @@ export function ProfileScreen() {
   const setAvatar = useApp((s) => s.setAvatar)
   const petitsDefis = useApp((s) => s.petitsDefis)
   const setPetitsDefis = useApp((s) => s.setPetitsDefis)
+  const rejouerTutoriel = useApp((s) => s.rejouerTutoriel)
+  const vues = useApp((s) => s.leconsVues.length)
   const budgets = useApp((s) => s.budgets)
   const pockets = useApp((s) => s.pockets)
   const setup = profile.setup
@@ -329,6 +331,38 @@ export function ProfileScreen() {
                   )}
                 />
               </span>
+            </button>
+
+            {/*
+              Rejouer le tutoriel. Les explications ne reviennent jamais
+              d'elles-mêmes — c'est le principe — mais quelqu'un qui a cliqué
+              trop vite doit pouvoir les redemander.
+            */}
+            <button
+              type="button"
+              onClick={() => {
+                rejouerTutoriel()
+                pushToast({
+                  title: 'Explications réactivées',
+                  detail: 'Elles reviendront au fil de vos gestes.',
+                  tone: 'indigo',
+                  icon: 'Lightbulb',
+                })
+              }}
+              className="mt-2 flex w-full items-center gap-3 rounded-2xl border border-line bg-surface p-3.5 text-left"
+            >
+              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-indigo-soft text-indigo-deep">
+                <Icon name="Lightbulb" size={17} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[0.88rem] font-semibold text-ink">Revoir les explications</span>
+                <span className="mt-0.5 block text-[0.76rem] leading-snug text-ink-muted">
+                  {vues === 0
+                    ? 'Aucune explication vue pour l’instant.'
+                    : `${vues} explication${vues > 1 ? 's' : ''} déjà vue${vues > 1 ? 's' : ''}.`}
+                </span>
+              </span>
+              <Icon name="RotateCcw" size={16} className="shrink-0 text-ink-muted" />
             </button>
 
             {/*

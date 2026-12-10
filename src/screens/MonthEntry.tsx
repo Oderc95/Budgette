@@ -27,6 +27,7 @@ import { BudgetVsReal } from '../components/BudgetVsReal'
 import { ReferenceCard } from '../components/ReferenceCard'
 import { TagPicker } from '../components/TagPicker'
 import { PanneauOperation } from '../components/AjouterOperation'
+import { useLecon } from '../lib/useLecon'
 import { burst } from '../lib/wow'
 import { aUnePrevision, ecartsNotables, favorable, previsionDuMois } from '../domain/previsions'
 import { addMonths, euro, euroSigned, monthKey, monthLabel } from '../lib/format'
@@ -109,6 +110,17 @@ export function MonthEntry() {
   })
   const aPointerParPoste = (flow: Flow) =>
     aPointer.filter((line) => CATEGORY_BY_ID[line.categoryId]?.flow === flow).length
+
+  /*
+   * Les leçons de cet écran. Elles ne partent pas à l'arrivée sur la page
+   * mais au premier geste qui les rend utiles : la bascule prévu/réel dès
+   * qu'il y a quelque chose à comparer, le pointage à la première somme
+   * saisie sur une charge, la clôture quand le mois est assez rempli pour
+   * être archivé.
+   */
+  useLecon('prevuReel', !locked)
+  useLecon('pointage', aPointer.length > 0 && vue === 'reel')
+  useLecon('cloture', !locked && aPointer.length === 0 && (budget?.lines.length ?? 0) >= 3)
 
   // Une catégorie peut porter plusieurs lignes : son montant est leur somme.
   const amountOf = (categoryId: string) =>
@@ -227,7 +239,13 @@ export function MonthEntry() {
               Rouvrir
             </Button>
           ) : (
-            <Button size="sm" icon="BookCheck" onClick={() => setClosing(true)} disabled={filledCount === 0}>
+            <Button
+              size="sm"
+              icon="BookCheck"
+              onClick={() => setClosing(true)}
+              disabled={filledCount === 0}
+              data-lecon="cloture"
+            >
               Clôturer
             </Button>
           )}
@@ -240,7 +258,7 @@ export function MonthEntry() {
         question : « comment je répartis ? » avant le mois, « où j'en suis ? »
         pendant.
       */}
-      <div className="flex gap-1.5 rounded-full border border-line bg-surface-2 p-1">
+      <div className="flex gap-1.5 rounded-full border border-line bg-surface-2 p-1" data-lecon="prevu-reel">
         {([
           { id: 'prevu' as const, label: 'Budget prévu' },
           { id: 'reel' as const, label: 'Budget réel' },
@@ -648,6 +666,7 @@ export function MonthEntry() {
                                       if (!line.paid) burst(event.currentTarget, ['mint'], 8)
                                       setLineDetails(month, rowKey, { paid: !line.paid })
                                     }}
+                                    data-lecon={!line.paid ? 'pointage' : undefined}
                                     aria-pressed={line.paid ?? false}
                                     aria-label={line.paid ? 'Payé — toucher pour annuler' : 'Marquer comme payé'}
                                     className={clsx(

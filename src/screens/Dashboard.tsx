@@ -10,6 +10,7 @@ import { Icon } from '../components/Icon'
 import { PremiersPas } from '../components/PremiersPas'
 import { PanneauOperation } from '../components/AjouterOperation'
 import { PanneauEcheance } from '../components/PlanifierEcheance'
+import { useLecon } from '../lib/useLecon'
 import { pocketBalance, summarize } from '../domain/budget'
 import { CATEGORY_BY_ID } from '../domain/categories'
 import { libellePoint, prochainPoint } from '../domain/rappel'
@@ -45,6 +46,12 @@ export function Dashboard() {
   const kpiRef = useCascade<HTMLDivElement>(':scope > *', [], { step: 60 })
   const [operation, setOperation] = useState(false)
   const [echeance, setEcheance] = useState(false)
+
+  /*
+   * L'échéance ne s'explique qu'une fois le mois entamé : avant, la notion
+   * de « préremplir les mois à venir » ne renvoie à rien de vécu.
+   */
+  useLecon('echeance', summary.totals.charge > 0)
 
   /*
    * Le prochain point budget, tel que le rythme déclaré le place. Il est
@@ -233,7 +240,14 @@ export function Dashboard() {
             </ul>
           )}
           <div className="px-5 pb-4">
-            <Button size="sm" variant="outline" icon="Plus" full onClick={() => setEcheance(true)}>
+            <Button
+              size="sm"
+              variant="outline"
+              icon="Plus"
+              full
+              onClick={() => setEcheance(true)}
+              data-lecon="echeance"
+            >
               Ajouter une échéance
             </Button>
           </div>

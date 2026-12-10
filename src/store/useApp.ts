@@ -102,6 +102,16 @@ interface AppState {
    * pas, ils restent une option pour qui les veut.
    */
   petitsDefis: boolean
+  /** Identifiants des leçons du tutoriel déjà vues. */
+  leconsVues: string[]
+  /** Leçon affichée en ce moment, ou `null`. */
+  leconEnCours: string | null
+  /** Demande l'affichage d'une leçon ; sans effet si elle a déjà été vue. */
+  ouvrirLecon: (id: string) => void
+  /** Referme la leçon courante et la marque comme vue. */
+  fermerLecon: () => void
+  /** Remet le tutoriel à zéro : toutes les leçons se rejoueront. */
+  rejouerTutoriel: () => void
   /**
    * Instantané de la dernière clôture, consommé par la cérémonie de bilan.
    * `null` le reste du temps : l'écran ne s'ouvre que juste après le geste.
@@ -228,6 +238,8 @@ const initial = () => ({
   // Éteint par défaut : le cahier des charges décrit cinq destinations, et
   // les petits défis sont une option à activer, pas le réglage d'usine.
   petitsDefis: false,
+  leconsVues: [] as string[],
+  leconEnCours: null as string | null,
   bilan: null as Bilan | null,
 })
 
@@ -607,6 +619,25 @@ export const useApp = create<AppState>()(
 
       setPetitsDefis: (petitsDefis) => set({ petitsDefis }),
 
+      /*
+       * Une leçon ne s'ouvre qu'une fois, et jamais par-dessus une autre :
+       * deux explications empilées, c'est une explication de trop.
+       */
+      ouvrirLecon: (id) =>
+        set((state) =>
+          state.leconsVues.includes(id) || state.leconEnCours ? {} : { leconEnCours: id },
+        ),
+
+      fermerLecon: () =>
+        set((state) => ({
+          leconEnCours: null,
+          leconsVues: state.leconEnCours && !state.leconsVues.includes(state.leconEnCours)
+            ? [...state.leconsVues, state.leconEnCours]
+            : state.leconsVues,
+        })),
+
+      rejouerTutoriel: () => set({ leconsVues: [], leconEnCours: null }),
+
       reopenMonth: (month) =>
         set((state) => ({
           budgets: state.budgets.map((b) =>
@@ -926,7 +957,13 @@ export const useApp = create<AppState>()(
       // La session, les notifications et la cérémonie de clôture ne sont
       // jamais persistées : rouvrir l'application ne doit pas rejouer un
       // bilan déjà vu.
-      partialize: ({ toasts: _toasts, authenticated: _auth, bilan: _bilan, ...rest }) => rest,
+      partialize: ({
+        toasts: _toasts,
+        authenticated: _auth,
+        bilan: _bilan,
+        leconEnCours: _lecon,
+        ...rest
+      }) => rest,
       /*
        * Un état persisté d'une version antérieure est jeté, pas raccommodé :
        * ce sont des données de démonstration, et les garder ferait cohabiter
