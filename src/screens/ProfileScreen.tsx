@@ -2,11 +2,11 @@ import { useRef, useState } from 'react'
 import clsx from 'clsx'
 import { Link } from 'react-router-dom'
 import { useApp, type ThemeChoice } from '../store/useApp'
-import { STRATEGIES, STRATEGY_BY_ID } from '../domain/strategy'
 import { Button, Card, CardHeader, Chip, Progress } from '../components/ui/primitives'
 import { CONDITION_SECTION, completude, premiersPas, sectionsOuvertes } from '../domain/progression'
 import { Icon } from '../components/Icon'
 import { Avatar } from '../components/Avatar'
+import { Quetes } from '../components/Quetes'
 import { EMBLEMES } from '../lib/emblemes'
 import { CATEGORY_BY_ID } from '../domain/categories'
 import { CGU, CONFIDENTIALITE, type Document } from '../domain/legal'
@@ -70,7 +70,6 @@ export function ProfileScreen() {
   const [lecture, setLecture] = useState<Document | null>(null)
   const [confirmation, setConfirmation] = useState(false)
   const pushToast = useApp((s) => s.pushToast)
-  const setStrategy = useApp((s) => s.setStrategy)
   const setDisplayName = useApp((s) => s.setDisplayName)
   const setAvatar = useApp((s) => s.setAvatar)
   const petitsDefis = useApp((s) => s.petitsDefis)
@@ -101,9 +100,6 @@ export function ProfileScreen() {
       : 0
   const goals = useApp((s) => s.goals)
   const activeMonth = useApp((s) => s.activeMonth)
-  const strategyId = profile.strategyId
-
-  const strategy = STRATEGY_BY_ID[strategyId]
 
   const etat = { budgets, goals, profile, activeMonth, pockets }
   const ouvertes = sectionsOuvertes({ ...etat, petitsDefis })
@@ -377,13 +373,6 @@ export function ProfileScreen() {
             {petitsDefis && (
               <div className="mt-3 flex flex-col gap-2 sm:flex-row">
                 <Acces
-                  to="/quetes"
-                  icon="ListChecks"
-                  label="Mes quêtes"
-                  ouverte={ouvertes.has('quetes')}
-                  condition={CONDITION_SECTION.quetes}
-                />
-                <Acces
                   to="/jardin"
                   icon="Flower2"
                   label="Mon jardin"
@@ -404,44 +393,16 @@ export function ProfileScreen() {
         </Card>
       </div>
 
-      <Card>
-        <CardHeader
-          title="Votre stratégie"
-          hint="Elle guide vos défis et votre répartition"
-          icon="Target"
-          tone="indigo"
-        />
-        <div className="px-5 pb-5">
-          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-            {Object.values(STRATEGIES).map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => {
-                  setStrategy(item.id)
-                  pushToast({ title: 'Stratégie mise à jour', detail: item.name, tone: 'mint', icon: 'Target' })
-                }}
-                className={clsx(
-                  'rounded-2xl border p-4 text-left transition',
-                  strategyId === item.id ? 'border-brand bg-brand-soft' : 'border-line bg-surface hover:bg-surface-2',
-                )}
-              >
-                <p className={clsx('font-display text-[1.02rem]', strategyId === item.id ? 'text-brand-deep' : 'text-ink')}>
-                  {item.name}
-                </p>
-                <p className="tabular mt-1 text-[0.75rem] text-ink-muted">
-                  {item.rule.needs} / {item.rule.wants} / {item.rule.future}
-                </p>
-              </button>
-            ))}
-          </div>
-          {strategy && (
-            <p className="mt-4 rounded-2xl bg-surface-2 p-4 text-[0.85rem] leading-relaxed text-ink-soft">
-              {strategy.rationale}
-            </p>
-          )}
-        </div>
-      </Card>
+      {/*
+        Les quêtes, à la place de la stratégie.
+        
+        Le sélecteur de stratégie proposait quatre répartitions types sans
+        qu'aucune ne change quoi que ce soit de visible : il occupait une
+        carte entière pour un réglage dont on ne voyait jamais l'effet. Les
+        quêtes, elles, se mesurent sur la saisie du mois et ont quelque
+        chose à raconter — et elles n'ont plus besoin d'un onglet à elles.
+      */}
+      {petitsDefis && ouvertes.has('quetes') && <Quetes />}
 
       <Card>
         <CardHeader
