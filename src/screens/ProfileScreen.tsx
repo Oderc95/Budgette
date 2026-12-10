@@ -9,6 +9,8 @@ import { Icon } from '../components/Icon'
 import { Avatar } from '../components/Avatar'
 import { EMBLEMES } from '../lib/emblemes'
 import { CATEGORY_BY_ID } from '../domain/categories'
+import { CGU, CONFIDENTIALITE, type Document } from '../domain/legal'
+import { Lecture } from './Consentement'
 import { compositionFoyer } from '../domain/foyer'
 import { estimerImpot } from '../domain/impot'
 import type { Profile, Setup } from '../domain/types'
@@ -29,12 +31,43 @@ const RIGHTS = [
   { icon: 'Lock', title: 'Limiter le traitement', body: 'Suspendre l’usage de vos données sans supprimer le compte (article 18).' },
 ]
 
+/**
+ * Export des données, article 20 : un fichier JSON lisible et réutilisable.
+ *
+ * Tout est déjà dans le stockage local ; l'export se contente de le rendre
+ * et de l'offrir au téléchargement. Pas de serveur, pas de délai, pas de
+ * demande à formuler.
+ */
+function exporter() {
+  const brut = (() => {
+    try {
+      return localStorage.getItem('budgette-demo') ?? '{}'
+    } catch {
+      return '{}'
+    }
+  })()
+  const contenu = JSON.stringify(
+    { exporteLe: new Date().toISOString(), application: 'Budgette', donnees: JSON.parse(brut) },
+    null,
+    2,
+  )
+  const url = URL.createObjectURL(new Blob([contenu], { type: 'application/json' }))
+  const lien = document.createElement('a')
+  lien.href = url
+  lien.download = `budgette-${new Date().toISOString().slice(0, 10)}.json`
+  lien.click()
+  URL.revokeObjectURL(url)
+}
+
 export function ProfileScreen() {
   const profile = useApp((s) => s.profile)
   const theme = useApp((s) => s.theme)
   const setTheme = useApp((s) => s.setTheme)
   const signOut = useApp((s) => s.signOut)
   const resetDemo = useApp((s) => s.resetDemo)
+  const supprimerCompte = useApp((s) => s.supprimerCompte)
+  const [lecture, setLecture] = useState<Document | null>(null)
+  const [confirmation, setConfirmation] = useState(false)
   const pushToast = useApp((s) => s.pushToast)
   const setStrategy = useApp((s) => s.setStrategy)
   const setDisplayName = useApp((s) => s.setDisplayName)
@@ -72,6 +105,9 @@ export function ProfileScreen() {
   const etat = { budgets, goals, profile, activeMonth, pockets }
   const part = completude(etat)
   const restant = premiersPas(etat).filter((p) => !p.fait)
+
+  // La lecture d'un texte légal prend tout l'écran : c'est long, et c'est fait pour être lu.
+  if (lecture) return <Lecture document={lecture} onClose={() => setLecture(null)} />
 
   return (
     <div className="flex flex-col gap-5">
@@ -405,22 +441,69 @@ export function ProfileScreen() {
             </ul>
           </div>
 
+          {/* Les textes, lisibles hors connexion : les boutiques l'exigent. */}
+          <div className="mt-4 flex flex-col divide-y divide-line rounded-2xl border border-line bg-surface-2">
+            <button
+              type="button"
+              onClick={() => setLecture(CGU)}
+              className="flex min-h-12 items-center gap-2 px-4 py-2.5 text-left text-[0.86rem] font-semibold text-ink"
+            >
+              <Icon name="FileText" size={16} className="shrink-0 text-ink-muted" />
+              <span className="flex-1">Conditions générales d’utilisation</span>
+              <Icon name="ChevronRight" size={16} className="shrink-0 text-ink-muted" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setLecture(CONFIDENTIALITE)}
+              className="flex min-h-12 items-center gap-2 px-4 py-2.5 text-left text-[0.86rem] font-semibold text-ink"
+            >
+              <Icon name="Lock" size={16} className="shrink-0 text-ink-muted" />
+              <span className="flex-1">Politique de confidentialité</span>
+              <Icon name="ChevronRight" size={16} className="shrink-0 text-ink-muted" />
+            </button>
+          </div>
+          {profile.consents.termsAcceptedAt && (
+            <p className="mt-2 text-[0.76rem] text-ink-muted">
+              Acceptées le {dateLabel(profile.consents.termsAcceptedAt)}
+              {profile.consents.termsVersion ? ` · version ${profile.consents.termsVersion}` : ''}.
+            </p>
+          )}
+
           <div className="mt-4 flex flex-wrap gap-2">
-            <Button variant="outline" icon="ArrowDownFromLine">
+            <Button variant="outline" icon="ArrowDownFromLine" onClick={exporter}>
               Exporter mes données
             </Button>
             <Button variant="ghost" icon="RotateCcw" onClick={resetDemo}>
               Réinitialiser la démonstration
             </Button>
-            <Button variant="danger" icon="X">
+            <Button variant="danger" icon="X" onClick={() => setConfirmation(true)}>
               Supprimer mon compte
             </Button>
           </div>
 
-          <p className="mt-4 text-[0.75rem] leading-relaxed text-ink-muted">
-            Prototype : ces actions sont des maquettes. Elles seront réellement branchées lors de la phase Supabase,
-            avec journalisation des demandes et délai de traitement d’un mois maximum, conformément au RGPD.
-          </p>
+          {/*
+            La suppression demande une confirmation, et une seule : deux
+            écrans de « êtes-vous sûr » donnent l'impression qu'on cherche à
+            décourager. Celui-ci dit exactement ce qui part.
+          */}
+          {confirmation && (
+            <div className="mt-3 rounded-2xl border border-berry/40 bg-berry-soft p-4">
+              <p className="text-[0.86rem] font-semibold text-ink">Supprimer définitivement le compte ?</p>
+              <p className="mt-1 text-[0.8rem] leading-snug text-ink-soft">
+                Budgets, projets, objectifs, photo et réponses au questionnaire seront effacés de cet
+                appareil. Il n’en existe aucune copie ailleurs : l’opération est irréversible.
+                Pensez à exporter vos données avant.
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button variant="danger" icon="X" onClick={supprimerCompte}>
+                  Oui, tout effacer
+                </Button>
+                <Button variant="ghost" onClick={() => setConfirmation(false)}>
+                  Annuler
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
       </Card>
     </div>

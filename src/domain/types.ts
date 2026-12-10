@@ -411,6 +411,8 @@ export interface Profile {
   consents: {
     termsAcceptedAt?: string
     privacyAcceptedAt?: string
+    /** Version des conditions acceptée : une nouvelle version repose la question. */
+    termsVersion?: string
     analyticsOptIn: boolean
   }
   /** Emblème choisi dans la liste, facultatif. */

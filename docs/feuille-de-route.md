@@ -67,7 +67,9 @@ Objectif : valider l'ergonomie et le ton avant d'écrire la moindre migration de
 
 ## Phase 5 — Ouverture
 
-- [ ] Politique de confidentialité, conditions générales, mentions légales
+- [x] Politique de confidentialité et conditions générales rédigées, lisibles hors connexion, acceptées avant toute donnée personnelle (`src/domain/legal.ts`)
+- [ ] Mentions légales (éditeur, hébergeur) une fois la société et l'hébergement choisis
+- [ ] Dépôt sur les boutiques : voir `docs/conformite-boutiques.md`
 - [ ] Export et suppression de compte réellement branchés
 - [ ] Revue de sécurité complète
 - [x] Application web installable, utilisable hors ligne

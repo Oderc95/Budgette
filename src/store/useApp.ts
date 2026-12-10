@@ -33,6 +33,7 @@ import { pocketCategoryId } from '../domain/budget'
 import { CATEGORY_BY_ID } from '../domain/categories'
 import { addMonths, monthKey } from '../lib/format'
 import { levelFromXp } from '../domain/gamification'
+import { VERSION as VERSION_CONDITIONS } from '../domain/legal'
 import { newId } from '../lib/id'
 
 /** Ce qu'une clôture a produit, le temps d'une cérémonie. */
@@ -199,6 +200,10 @@ interface AppState {
   pushToast: (toast: Omit<Toast, 'id'>) => void
   dismissToast: (id: number) => void
   resetDemo: () => void
+  /** Enregistre l'acceptation des conditions et de la politique de confidentialité. */
+  accepterConditions: (choix: { statistiques: boolean }) => void
+  /** Efface tout, définitivement, et renvoie à l'écran de connexion. */
+  supprimerCompte: () => void
 }
 
 const initial = () => ({
@@ -248,6 +253,13 @@ function vierge() {
       email: '',
       role: 'user' as const,
       createdAt: new Date().toISOString(),
+      photo: undefined,
+      setup: undefined,
+      /*
+       * Un compte neuf n'a consenti à rien. C'est ce qui déclenche l'écran
+       * des conditions, avant la moindre question personnelle.
+       */
+      consents: { analyticsOptIn: false },
       xp: 0,
       streak: { current: 0, best: 0 },
     },
@@ -877,6 +889,36 @@ export const useApp = create<AppState>()(
       removePlanned: (id) => set((state) => ({ planned: state.planned.filter((p) => p.id !== id) })),
 
       resetDemo: () => set({ ...initial(), authenticated: true }),
+
+      accepterConditions: ({ statistiques }) =>
+        set((state) => {
+          const maintenant = new Date().toISOString()
+          return {
+            profile: {
+              ...state.profile,
+              consents: {
+                termsAcceptedAt: maintenant,
+                privacyAcceptedAt: maintenant,
+                termsVersion: VERSION_CONDITIONS,
+                analyticsOptIn: statistiques,
+              },
+            },
+          }
+        }),
+
+      /*
+       * Suppression du compte. Les boutiques l'exigent, et elle doit être
+       * réelle : on vide le stockage avant de remettre l'application à zéro,
+       * sinon la persistance réécrirait aussitôt ce qu'on vient d'effacer.
+       */
+      supprimerCompte: () => {
+        try {
+          localStorage.removeItem('budgette-demo')
+        } catch {
+          /* Navigation privée, stockage bloqué : il n'y avait rien à effacer. */
+        }
+        set({ ...vierge(), authenticated: false, onboarded: false })
+      },
     }),
     {
       name: 'budgette-demo',

@@ -3,6 +3,7 @@ import { Layout } from './components/Layout'
 import { useApp } from './store/useApp'
 import { SignIn } from './screens/SignIn'
 import { Setup6 } from './screens/Setup6'
+import { Consentement } from './screens/Consentement'
 import { Dashboard } from './screens/Dashboard'
 import { MonthEntry } from './screens/MonthEntry'
 import { Year } from './screens/Year'
@@ -33,6 +34,12 @@ export function App() {
   const ouvertes = sectionsOuvertes({ budgets, goals, profile, activeMonth, petitsDefis, pockets })
 
   if (!authenticated) return <SignIn />
+  /*
+   * Les conditions passent avant le questionnaire : celui-ci demande l'âge,
+   * le foyer et les enfants, et on ne demande pas de données personnelles
+   * avant d'avoir dit ce qu'on en fait.
+   */
+  if (!profile.consents.termsAcceptedAt || !profile.consents.privacyAcceptedAt) return <Consentement />
   if (!onboarded) return <Setup6 />
 
   return (

@@ -1,5 +1,6 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { motion } from 'framer-motion'
+import { AnimatePresence, motion } from 'framer-motion'
 import clsx from 'clsx'
 import { useApp } from '../store/useApp'
 import { Icon } from './Icon'
@@ -23,6 +24,13 @@ export function PremiersPas({ onOperation }: { onOperation?: () => void } = {}) 
   const profile = useApp((s) => s.profile)
   const pockets = useApp((s) => s.pockets)
   const activeMonth = useApp((s) => s.activeMonth)
+  /*
+   * La liste se replie. Déroulée, elle occupe la moitié d'un écran de
+   * téléphone et repousse le disponible du mois sous la ligne de flottaison ;
+   * repliée, son en-tête suffit à savoir où l'on en est. Elle s'ouvre par
+   * défaut, parce qu'un compte neuf a justement besoin de la lire.
+   */
+  const [ouverte, setOuverte] = useState(true)
 
   const etat = { budgets, goals, profile, activeMonth, pockets }
   const pas = premiersPas(etat)
@@ -42,7 +50,13 @@ export function PremiersPas({ onOperation }: { onOperation?: () => void } = {}) 
       animate={{ opacity: 1, y: 0 }}
       transition={{ type: 'spring', stiffness: 260, damping: 26 }}
     >
-      <div className="flex items-center gap-3 border-b border-line px-4 py-3.5">
+      <button
+        type="button"
+        onClick={() => setOuverte((o) => !o)}
+        aria-expanded={ouverte}
+        aria-label={ouverte ? 'Replier vos premiers pas' : 'Dérouler vos premiers pas'}
+        className={clsx('flex w-full items-center gap-3 px-4 py-3.5 text-left', ouverte && 'border-b border-line')}
+      >
         <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand-deep">
           <Icon name="Sprout" size={19} />
         </span>
@@ -52,8 +66,25 @@ export function PremiersPas({ onOperation }: { onOperation?: () => void } = {}) 
             {faits} sur {pas.length} — compte complété à {Math.round(part * 100)} %
           </p>
         </div>
-      </div>
+        <Icon name={ouverte ? 'ChevronDown' : 'ChevronRight'} size={18} className="shrink-0 text-ink-muted" />
+      </button>
 
+      {/* Repliée, la carte garde sa barre : c'est l'information la plus courte. */}
+      {!ouverte && (
+        <div className="px-4 pb-3.5">
+          <Progress value={part} tone="brand" height={6} label="Complétude du compte" />
+        </div>
+      )}
+
+      <AnimatePresence initial={false}>
+        {ouverte && (
+      <motion.div
+        initial={{ height: 0, opacity: 0 }}
+        animate={{ height: 'auto', opacity: 1 }}
+        exit={{ height: 0, opacity: 0 }}
+        transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+        className="overflow-hidden"
+      >
       <div className="px-4 pt-3">
         <Progress value={part} tone="brand" height={6} label="Complétude du compte" />
       </div>
@@ -130,6 +161,9 @@ export function PremiersPas({ onOperation }: { onOperation?: () => void } = {}) 
           </li>
         ))}
       </ul>
+      </motion.div>
+        )}
+      </AnimatePresence>
     </motion.section>
   )
 }
