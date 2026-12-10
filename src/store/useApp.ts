@@ -137,7 +137,13 @@ interface AppState {
   /** Photo de profil encodée, ou `undefined` pour la retirer. */
   setPhoto: (photo: string | undefined) => void
   /** Situation de foyer : couple, nombre d'enfants, âges. */
-  setFoyer: (foyer: { couple?: boolean; childrenCount?: number; childrenAges?: number[] }) => void
+  setFoyer: (foyer: {
+    couple?: boolean
+    declarationCommune?: boolean
+    parentIsole?: boolean
+    childrenCount?: number
+    childrenAges?: number[]
+  }) => void
   /** Enregistre les réponses du questionnaire d'arrivée en six étapes. */
   completeSetup: (input: { displayName: string; setup: Setup }) => void
   setTheme: (theme: ThemeChoice) => void

@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { useApp, type ThemeChoice } from '../store/useApp'
 import { STRATEGIES, STRATEGY_BY_ID } from '../domain/strategy'
 import { Button, Card, CardHeader, Chip, Progress } from '../components/ui/primitives'
-import { completude, premiersPas } from '../domain/progression'
+import { CONDITION_SECTION, completude, premiersPas, sectionsOuvertes } from '../domain/progression'
 import { Icon } from '../components/Icon'
 import { Avatar } from '../components/Avatar'
 import { EMBLEMES } from '../lib/emblemes'
@@ -12,7 +12,8 @@ import { CATEGORY_BY_ID } from '../domain/categories'
 import { CGU, CONFIDENTIALITE, type Document } from '../domain/legal'
 import { Lecture } from './Consentement'
 import { compositionFoyer } from '../domain/foyer'
-import { estimerImpot } from '../domain/impot'
+import { estimerImpot, partsFiscales } from '../domain/impot'
+import { declarationCommune, estParentIsole } from '../domain/foyer'
 import type { Profile, Setup } from '../domain/types'
 import { vignette } from '../lib/photo'
 import { dateLabel, euro } from '../lib/format'
@@ -105,6 +106,7 @@ export function ProfileScreen() {
   const strategy = STRATEGY_BY_ID[strategyId]
 
   const etat = { budgets, goals, profile, activeMonth, pockets }
+  const ouvertes = sectionsOuvertes({ ...etat, petitsDefis })
   const part = completude(etat)
   const restant = premiersPas(etat).filter((p) => !p.fait)
 
@@ -314,7 +316,7 @@ export function ProfileScreen() {
               <span className="min-w-0 flex-1">
                 <span className="block text-[0.88rem] font-semibold text-ink">Afficher de petits défis</span>
                 <span className="mt-0.5 block text-[0.76rem] leading-snug text-ink-muted">
-                  Ajoute les quêtes et le jardin à votre navigation.
+                  Ajoute les quêtes et le jardin à votre navigation, une fois saisi un premier mois.
                 </span>
               </span>
               <span
@@ -373,17 +375,21 @@ export function ProfileScreen() {
               les a ouverts.
             */}
             {petitsDefis && (
-              <div className="mt-3 flex gap-2">
-                <Link to="/quetes" className="flex-1">
-                  <Button variant="outline" size="sm" full icon="ListChecks">
-                    Mes quêtes
-                  </Button>
-                </Link>
-                <Link to="/jardin" className="flex-1">
-                  <Button variant="outline" size="sm" full icon="Flower2">
-                    Mon jardin
-                  </Button>
-                </Link>
+              <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                <Acces
+                  to="/quetes"
+                  icon="ListChecks"
+                  label="Mes quêtes"
+                  ouverte={ouvertes.has('quetes')}
+                  condition={CONDITION_SECTION.quetes}
+                />
+                <Acces
+                  to="/jardin"
+                  icon="Flower2"
+                  label="Mon jardin"
+                  ouverte={ouvertes.has('jardin')}
+                  condition={CONDITION_SECTION.jardin}
+                />
               </div>
             )}
 
@@ -665,6 +671,30 @@ function MonFoyer({ setup }: { setup: Setup }) {
           </Choix>
         </div>
 
+        {/*
+          Marié ou pacsé, on déclare ensemble et le foyer compte deux parts.
+          En concubinage, chacun déclare pour soi : la distinction change le
+          calcul du quotient familial du tout au tout.
+        */}
+        {setup.couple && (
+          <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl border border-line bg-surface px-3 py-2.5">
+            <input
+              type="checkbox"
+              checked={declarationCommune(setup)}
+              onChange={(event) => setFoyer({ declarationCommune: event.target.checked })}
+              className="size-5 shrink-0 accent-[var(--c-brand)]"
+            />
+            <span className="min-w-0">
+              <span className="block text-[0.86rem] leading-snug text-ink">
+                Nous déclarons nos revenus ensemble
+              </span>
+              <span className="mt-0.5 block text-[0.76rem] leading-snug text-ink-muted">
+                Mariage ou PACS. En concubinage, chacun déclare de son côté.
+              </span>
+            </span>
+          </label>
+        )}
+
         <p className="mt-4 text-[0.8rem] font-semibold text-ink-soft">Enfants à charge</p>
         <div className="mt-2 flex items-center gap-3">
           <Button
@@ -713,6 +743,40 @@ function MonFoyer({ setup }: { setup: Setup }) {
         )}
 
         {/*
+          La case T de la déclaration : une personne seule avec un enfant a
+          deux parts, pas une et demie, dès lors qu'elle l'élève seule.
+        */}
+        {!setup.couple && setup.childrenCount > 0 && (
+          <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl border border-line bg-surface px-3 py-2.5">
+            <input
+              type="checkbox"
+              checked={estParentIsole(setup)}
+              onChange={(event) => setFoyer({ parentIsole: event.target.checked })}
+              className="size-5 shrink-0 accent-[var(--c-brand)]"
+            />
+            <span className="min-w-0">
+              <span className="block text-[0.86rem] leading-snug text-ink">
+                J’élève {setup.childrenCount > 1 ? 'mes enfants' : 'mon enfant'} seul·e
+              </span>
+              <span className="mt-0.5 block text-[0.76rem] leading-snug text-ink-muted">
+                Case T : le premier enfant compte pour une part entière. À décocher en cas de garde
+                alternée ou de vie en concubinage.
+              </span>
+            </span>
+          </label>
+        )}
+
+        {/* Le nombre de parts qui en découle, écrit noir sur blanc. */}
+        <p className="mt-3 flex items-baseline justify-between gap-3 rounded-xl bg-surface-2 px-3 py-2.5">
+          <span className="text-[0.82rem] text-ink-soft">Parts fiscales du foyer</span>
+          <span className="tabular font-display text-lg text-brand-deep">
+            {partsFiscales(declarationCommune(setup), setup.childrenCount, estParentIsole(setup))
+              .toString()
+              .replace('.', ',')}
+          </span>
+        </p>
+
+        {/*
           Dire à quoi cela sert évite que la question paraisse indiscrète :
           ces réponses alimentent les parts fiscales et le partage des charges,
           rien d'autre.
@@ -752,6 +816,50 @@ function Choix({
       <Icon name={icon} size={16} />
       {children}
     </button>
+  )
+}
+
+/**
+ * Accès à une section optionnelle, ouverte ou non.
+ *
+ * Un bouton qui renvoie à l'écran d'où l'on vient est pire qu'un bouton
+ * absent : on croit avoir mal cliqué. Tant que la section est fermée, le
+ * bouton reste visible — il annonce ce qui existe — mais il ne fait plus
+ * semblant d'être cliquable, et il dit ce qui l'ouvrira.
+ */
+function Acces({
+  to,
+  icon,
+  label,
+  ouverte,
+  condition,
+}: {
+  to: string
+  icon: string
+  label: string
+  ouverte: boolean
+  condition?: string
+}) {
+  if (ouverte) {
+    return (
+      <Link to={to} className="flex-1">
+        <Button variant="outline" size="sm" full icon={icon}>
+          {label}
+        </Button>
+      </Link>
+    )
+  }
+
+  return (
+    <div className="flex flex-1 items-start gap-2 rounded-2xl border border-dashed border-line px-3 py-2.5">
+      <Icon name="Lock" size={15} className="mt-0.5 shrink-0 text-ink-muted" />
+      <span className="min-w-0">
+        <span className="block text-[0.84rem] font-semibold leading-snug text-ink-muted">{label}</span>
+        {condition && (
+          <span className="mt-0.5 block text-[0.76rem] leading-snug text-ink-muted">{condition}</span>
+        )}
+      </span>
+    </div>
   )
 }
 
@@ -828,10 +936,17 @@ function EstimationFiscale({ setup, revenuAnnuel }: { setup: Setup; revenuAnnuel
     )
   }
 
+  /*
+   * La situation fiscale se lit sur les réponses du foyer, pas sur le
+   * périmètre du budget. Suivre « le budget de mon foyer » en étant seul
+   * avec un enfant donnait deux parts à une personne qui n'en a qu'une, et
+   * sous-estimait l'impôt d'autant.
+   */
   const estimation = estimerImpot({
     revenuAnnuel,
-    couple: setup.scope === 'foyer',
+    declarationCommune: declarationCommune(setup),
     enfants: setup.childrenCount,
+    parentIsole: estParentIsole(setup),
   })
 
   return (
