@@ -15,7 +15,7 @@ import { Avatar } from './Avatar'
 import { useCascade } from '../lib/useCascade'
 import { monthKey } from '../lib/format'
 import { reglerBarresSysteme } from '../lib/native'
-import { objectifManquant, sectionsOuvertes, type SectionId } from '../domain/progression'
+import { CONDITION_SECTION, objectifManquant, sectionsOuvertes, type SectionId } from '../domain/progression'
 
 /**
  * Ordre de lecture des écrans : il donne la direction des transitions. Aller
@@ -54,8 +54,6 @@ const NAV: { to: string; label: string; icon: string; end?: boolean; section: Se
   { to: '/projets', label: 'Projets', icon: 'Sprout', section: 'projets' },
   { to: '/annee', label: 'Mon année', icon: 'BarChart3', section: 'annee' },
   { to: '/profil', label: 'Profil', icon: 'Users', section: 'profil' },
-  { to: '/quetes', label: 'Quêtes', icon: 'ListChecks', section: 'quetes' },
-  { to: '/jardin', label: 'Jardin', icon: 'Flower2', section: 'jardin' },
 ]
 
 /**
@@ -198,16 +196,32 @@ export function Layout() {
    * d'oublier un chemin : toute modification finit par repasser par un rendu
    * de la mise en page.
    */
+  const pushToast = useApp((s) => s.pushToast)
   const syncQuetes = useApp((s) => s.syncQuetes)
   useEffect(() => {
     syncQuetes()
   }, [budgets, goals, pockets, syncQuetes])
   const reclame = objectifManquant({ goals })
 
-  const visibles = NAV.filter((item) => ouvertes.has(item.section))
-  const nav = role === 'admin'
-    ? [...visibles, { to: '/admin', label: 'Admin', icon: 'Shield', section: 'profil' as SectionId }]
-    : visibles
+  /*
+   * Les cinq destinations du cahier des charges, et rien d'autre.
+   *
+   * Quêtes et jardin vivaient ici quand ils étaient ouverts. La barre n'en
+   * affiche que cinq : tant que « Mon année » restait verrouillée, c'est
+   * « Quêtes » qui prenait sa place, et l'année réapparaissait plus tard en
+   * chassant les quêtes. Une barre dont les onglets changent de place est
+   * une barre où l'on ne retrouve rien. Les deux écrans facultatifs sont
+   * désormais au profil, à côté de l'interrupteur qui les ouvre.
+   *
+   * Une destination pas encore ouverte garde sa place, grisée : elle
+   * annonce ce qui vient, et dit ce qui l'ouvrira plutôt que de surgir un
+   * jour sans prévenir.
+   */
+  const nav = (
+    role === 'admin'
+      ? [...NAV, { to: '/admin', label: 'Admin', icon: 'Shield', section: 'profil' as SectionId }]
+      : NAV
+  ).map((item) => ({ ...item, verrouillee: !ouvertes.has(item.section) }))
 
   const navRef = useCascade<HTMLElement>(':scope > a', [], { fromY: 10, step: 40 })
 
@@ -239,7 +253,18 @@ export function Layout() {
         <Logo size="md" />
 
         <nav ref={navRef} className="flex flex-col gap-1">
-          {nav.map((item) => (
+          {nav.map((item) =>
+            item.verrouillee ? (
+              <span
+                key={item.to}
+                className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-[0.9rem] font-medium text-ink-muted/55"
+                title={CONDITION_SECTION[item.section]}
+              >
+                <Icon name={item.icon} size={18} />
+                {item.label}
+                <Icon name="Lock" size={14} className="ml-auto" />
+              </span>
+            ) : (
             <NavLink
               key={item.to}
               to={item.to}
@@ -266,7 +291,8 @@ export function Layout() {
                 </>
               )}
             </NavLink>
-          ))}
+            ),
+          )}
         </nav>
 
         <div className="mt-auto flex flex-col gap-3">
@@ -363,29 +389,50 @@ export function Layout() {
         {/* Navigation basse — écrans étroits */}
         <nav className="pad-safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg/95 backdrop-blur-xl lg:hidden">
           <div className="pad-safe-x [--pad-x:0.5rem] mx-auto flex max-w-lg items-stretch justify-between py-1.5">
-            {nav.slice(0, 5).map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.end}
-                className={({ isActive }) =>
-                  clsx(
-                    'flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl px-1 py-2 text-[0.68rem] font-semibold transition',
-                    isActive ? 'text-brand-deep' : 'text-ink-muted',
-                  )
-                }
-              >
-                {({ isActive }) => (
-                  <>
-                    <span className={clsx('relative grid size-8 place-items-center rounded-lg', isActive && 'bg-brand-soft')}>
-                      <Icon name={item.icon} size={17} />
-                      {item.to === '/projets' && reclame && <Pastille className="absolute -right-1 -top-0.5" />}
-                    </span>
-                    <span className="truncate">{item.label}</span>
-                  </>
-                )}
-              </NavLink>
-            ))}
+            {nav.slice(0, 5).map((item) =>
+              item.verrouillee ? (
+                <button
+                  key={item.to}
+                  type="button"
+                  onClick={() =>
+                    pushToast({
+                      title: item.label,
+                      detail: CONDITION_SECTION[item.section] ?? 'Cet écran s’ouvrira bientôt.',
+                      tone: 'indigo',
+                      icon: 'Lock',
+                    })
+                  }
+                  className="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl px-1 py-2 text-[0.68rem] font-semibold text-ink-muted/55"
+                >
+                  <span className="relative grid size-8 place-items-center rounded-lg">
+                    <Icon name={item.icon} size={17} />
+                  </span>
+                  <span className="truncate">{item.label}</span>
+                </button>
+              ) : (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.end}
+                  className={({ isActive }) =>
+                    clsx(
+                      'flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl px-1 py-2 text-[0.68rem] font-semibold transition',
+                      isActive ? 'text-brand-deep' : 'text-ink-muted',
+                    )
+                  }
+                >
+                  {({ isActive }) => (
+                    <>
+                      <span className={clsx('relative grid size-8 place-items-center rounded-lg', isActive && 'bg-brand-soft')}>
+                        <Icon name={item.icon} size={17} />
+                        {item.to === '/projets' && reclame && <Pastille className="absolute -right-1 -top-0.5" />}
+                      </span>
+                      <span className="truncate">{item.label}</span>
+                    </>
+                  )}
+                </NavLink>
+              ),
+            )}
           </div>
         </nav>
       </div>
