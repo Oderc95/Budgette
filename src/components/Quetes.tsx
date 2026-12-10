@@ -5,16 +5,24 @@ import { useApp } from '../store/useApp'
 import { CHALLENGES, estReussie, mesurer } from '../domain/challenges'
 import { CADENCE_META, GROWTH_STAGES, levelFromXp, seasonForMonth, stageForLevel } from '../domain/gamification'
 import { STRATEGY_BY_ID } from '../domain/strategy'
-import { ChallengeCard } from '../components/ChallengeCard'
-import { Card, CardHeader, Progress } from '../components/ui/primitives'
-import { Mascot } from '../components/Mascot'
-import { Icon } from '../components/Icon'
+import { ChallengeCard } from './ChallengeCard'
+import { Card, CardHeader, Progress } from './ui/primitives'
+import { Mascot } from './Mascot'
+import { Icon } from './Icon'
 import { monthKey } from '../lib/format'
 import type { ChallengeCadence } from '../domain/types'
 
 const CADENCES: ChallengeCadence[] = ['unique', 'monthly', 'yearly']
 
-export function Quests() {
+/**
+ * Les quêtes, telles qu'elles s'affichent dans le profil.
+ *
+ * Elles avaient leur écran et leur onglet. Le cahier des charges n'en
+ * prévoit ni l'un ni l'autre : la progression y tient en encouragements,
+ * derrière un interrupteur. Elles vivent donc là où l'on active les petits
+ * défis, et la barre du bas garde ses cinq destinations.
+ */
+export function Quetes() {
   const profile = useApp((s) => s.profile)
   const budgets = useApp((s) => s.budgets)
   const pockets = useApp((s) => s.pockets)
@@ -62,12 +70,17 @@ export function Quests() {
     CHALLENGES.filter((c) => c.cadence === target).filter((c) => estReussie(c, mesurer(c, ctx), ctx)).length
 
   return (
-    <div className="flex flex-col gap-5">
+    <section className="flex flex-col gap-4">
+      {/* Un titre de section, pas une carte : les quêtes sont déjà une
+          succession de cartes, et une carte dans une carte alourdit tout. */}
       <header>
-        <p className="eyebrow">Quêtes</p>
-        <h1 className="mt-1 font-display text-[2rem] leading-tight text-ink">Ce que votre saisie débloque</h1>
-        <p className="mt-1 max-w-2xl text-[0.9rem] leading-relaxed text-ink-soft">
-          Chaque quête se mesure sur les chiffres du mois. Rien à cocher : saisissez, elles se valident.
+        <p className="eyebrow">Vos quêtes</p>
+        <h2 className="mt-1 font-display text-[1.35rem] leading-tight text-ink">
+          Ce que votre saisie débloque
+        </h2>
+        <p className="mt-1 text-[0.85rem] leading-relaxed text-ink-soft">
+          Chaque quête se mesure sur les chiffres du mois. Rien à cocher : saisissez, elles se
+          valident.
         </p>
       </header>
 
@@ -219,6 +232,6 @@ export function Quests() {
           </li>
         </ul>
       </Card>
-    </div>
+    </section>
   )
 }

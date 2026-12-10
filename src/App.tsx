@@ -7,7 +7,6 @@ import { Consentement } from './screens/Consentement'
 import { Dashboard } from './screens/Dashboard'
 import { MonthEntry } from './screens/MonthEntry'
 import { Year } from './screens/Year'
-import { Quests } from './screens/Quests'
 import { Goals } from './screens/Goals'
 import { Projects } from './screens/Projects'
 import { Garden } from './screens/Garden'
@@ -48,7 +47,8 @@ export function App() {
         <Route index element={<Dashboard />} />
         <Route path="mois" element={<MonthEntry />} />
         <Route path="annee" element={ouvertes.has('annee') ? <Year /> : <Navigate to="/" replace />} />
-        <Route path="quetes" element={ouvertes.has('quetes') ? <Quests /> : <Navigate to="/" replace />} />
+        {/* Les quêtes vivent dans le profil : l'ancienne adresse y conduit. */}
+        <Route path="quetes" element={<Navigate to="/profil" replace />} />
         <Route path="projets" element={<Projects />} />
         {/* « Objectifs » reste atteignable : c'est l'écran de stratégie, que
             Projets ne remplace pas. Il n'est simplement plus un onglet. */}
