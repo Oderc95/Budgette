@@ -13,6 +13,7 @@ import { PanneauEcheance } from '../components/PlanifierEcheance'
 import { useLecon } from '../lib/useLecon'
 import { pocketBalance, summarize } from '../domain/budget'
 import { CATEGORY_BY_ID } from '../domain/categories'
+import { sectionsOuvertes } from '../domain/progression'
 import { libellePoint, prochainPoint } from '../domain/rappel'
 import { programmerRappel } from '../lib/native'
 import { euro, monthKey, monthLabel } from '../lib/format'
@@ -37,11 +38,23 @@ export function Dashboard() {
   const budgets = useApp((s) => s.budgets)
   const pockets = useApp((s) => s.pockets)
   const planned = useApp((s) => s.planned)
+  const goals = useApp((s) => s.goals)
+  const petitsDefis = useApp((s) => s.petitsDefis)
+  const activeMonth = useApp((s) => s.activeMonth)
 
   const live = monthKey(new Date())
   const month = budgets.some((b) => b.month === live) ? live : (budgets[budgets.length - 1]?.month ?? live)
   const budget = budgets.find((b) => b.month === month)
   const summary = summarize(budget, month)
+
+  const anneeOuverte = sectionsOuvertes({
+    budgets,
+    goals,
+    profile,
+    activeMonth,
+    petitsDefis,
+    pockets,
+  }).has('annee')
 
   const kpiRef = useCascade<HTMLDivElement>(':scope > *', [], { step: 60 })
   const [operation, setOperation] = useState(false)
@@ -203,9 +216,13 @@ export function Dashboard() {
         <Card>
           <div className="flex items-center justify-between gap-3 px-5 pb-2 pt-4">
             <h2 className="font-display text-[1.05rem] leading-tight text-ink">Mes prochaines échéances</h2>
-            <Link to="/annee" className="text-[0.78rem] font-semibold text-brand-deep hover:underline">
-              Tout voir
-            </Link>
+            {/* « Tout voir » n'existe que si l'année est ouverte : sinon le lien
+                renvoyait ici même, et on croyait avoir mal cliqué. */}
+            {anneeOuverte && (
+              <Link to="/annee" className="text-[0.78rem] font-semibold text-brand-deep hover:underline">
+                Tout voir
+              </Link>
+            )}
           </div>
           {echeances.length === 0 ? (
             <p className="px-5 pb-4 text-[0.82rem] leading-snug text-ink-muted">

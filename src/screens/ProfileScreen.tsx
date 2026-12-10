@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { useApp, type ThemeChoice } from '../store/useApp'
 import { STRATEGIES, STRATEGY_BY_ID } from '../domain/strategy'
 import { Button, Card, CardHeader, Chip, Progress } from '../components/ui/primitives'
-import { completude, premiersPas } from '../domain/progression'
+import { CONDITION_SECTION, completude, premiersPas, sectionsOuvertes } from '../domain/progression'
 import { Icon } from '../components/Icon'
 import { Avatar } from '../components/Avatar'
 import { EMBLEMES } from '../lib/emblemes'
@@ -105,6 +105,7 @@ export function ProfileScreen() {
   const strategy = STRATEGY_BY_ID[strategyId]
 
   const etat = { budgets, goals, profile, activeMonth, pockets }
+  const ouvertes = sectionsOuvertes({ ...etat, petitsDefis })
   const part = completude(etat)
   const restant = premiersPas(etat).filter((p) => !p.fait)
 
@@ -314,7 +315,7 @@ export function ProfileScreen() {
               <span className="min-w-0 flex-1">
                 <span className="block text-[0.88rem] font-semibold text-ink">Afficher de petits défis</span>
                 <span className="mt-0.5 block text-[0.76rem] leading-snug text-ink-muted">
-                  Ajoute les quêtes et le jardin à votre navigation.
+                  Ajoute les quêtes et le jardin à votre navigation, une fois saisi un premier mois.
                 </span>
               </span>
               <span
@@ -373,17 +374,21 @@ export function ProfileScreen() {
               les a ouverts.
             */}
             {petitsDefis && (
-              <div className="mt-3 flex gap-2">
-                <Link to="/quetes" className="flex-1">
-                  <Button variant="outline" size="sm" full icon="ListChecks">
-                    Mes quêtes
-                  </Button>
-                </Link>
-                <Link to="/jardin" className="flex-1">
-                  <Button variant="outline" size="sm" full icon="Flower2">
-                    Mon jardin
-                  </Button>
-                </Link>
+              <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                <Acces
+                  to="/quetes"
+                  icon="ListChecks"
+                  label="Mes quêtes"
+                  ouverte={ouvertes.has('quetes')}
+                  condition={CONDITION_SECTION.quetes}
+                />
+                <Acces
+                  to="/jardin"
+                  icon="Flower2"
+                  label="Mon jardin"
+                  ouverte={ouvertes.has('jardin')}
+                  condition={CONDITION_SECTION.jardin}
+                />
               </div>
             )}
 
@@ -752,6 +757,50 @@ function Choix({
       <Icon name={icon} size={16} />
       {children}
     </button>
+  )
+}
+
+/**
+ * Accès à une section optionnelle, ouverte ou non.
+ *
+ * Un bouton qui renvoie à l'écran d'où l'on vient est pire qu'un bouton
+ * absent : on croit avoir mal cliqué. Tant que la section est fermée, le
+ * bouton reste visible — il annonce ce qui existe — mais il ne fait plus
+ * semblant d'être cliquable, et il dit ce qui l'ouvrira.
+ */
+function Acces({
+  to,
+  icon,
+  label,
+  ouverte,
+  condition,
+}: {
+  to: string
+  icon: string
+  label: string
+  ouverte: boolean
+  condition?: string
+}) {
+  if (ouverte) {
+    return (
+      <Link to={to} className="flex-1">
+        <Button variant="outline" size="sm" full icon={icon}>
+          {label}
+        </Button>
+      </Link>
+    )
+  }
+
+  return (
+    <div className="flex flex-1 items-start gap-2 rounded-2xl border border-dashed border-line px-3 py-2.5">
+      <Icon name="Lock" size={15} className="mt-0.5 shrink-0 text-ink-muted" />
+      <span className="min-w-0">
+        <span className="block text-[0.84rem] font-semibold leading-snug text-ink-muted">{label}</span>
+        {condition && (
+          <span className="mt-0.5 block text-[0.76rem] leading-snug text-ink-muted">{condition}</span>
+        )}
+      </span>
+    </div>
   )
 }
 
