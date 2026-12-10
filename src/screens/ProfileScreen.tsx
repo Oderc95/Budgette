@@ -1,3 +1,4 @@
+import { useRef, useState } from 'react'
 import clsx from 'clsx'
 import { Link } from 'react-router-dom'
 import { useApp, type ThemeChoice } from '../store/useApp'
@@ -8,8 +9,12 @@ import { Icon } from '../components/Icon'
 import { Avatar } from '../components/Avatar'
 import { EMBLEMES } from '../lib/emblemes'
 import { CATEGORY_BY_ID } from '../domain/categories'
+import { CGU, CONFIDENTIALITE, type Document } from '../domain/legal'
+import { Lecture } from './Consentement'
+import { compositionFoyer } from '../domain/foyer'
 import { estimerImpot } from '../domain/impot'
-import type { Setup } from '../domain/types'
+import type { Profile, Setup } from '../domain/types'
+import { vignette } from '../lib/photo'
 import { dateLabel, euro } from '../lib/format'
 
 const THEMES: { value: ThemeChoice; label: string; icon: string }[] = [
@@ -26,18 +31,51 @@ const RIGHTS = [
   { icon: 'Lock', title: 'Limiter le traitement', body: 'Suspendre l’usage de vos données sans supprimer le compte (article 18).' },
 ]
 
+/**
+ * Export des données, article 20 : un fichier JSON lisible et réutilisable.
+ *
+ * Tout est déjà dans le stockage local ; l'export se contente de le rendre
+ * et de l'offrir au téléchargement. Pas de serveur, pas de délai, pas de
+ * demande à formuler.
+ */
+function exporter() {
+  const brut = (() => {
+    try {
+      return localStorage.getItem('budgette-demo') ?? '{}'
+    } catch {
+      return '{}'
+    }
+  })()
+  const contenu = JSON.stringify(
+    { exporteLe: new Date().toISOString(), application: 'Budgette', donnees: JSON.parse(brut) },
+    null,
+    2,
+  )
+  const url = URL.createObjectURL(new Blob([contenu], { type: 'application/json' }))
+  const lien = document.createElement('a')
+  lien.href = url
+  lien.download = `budgette-${new Date().toISOString().slice(0, 10)}.json`
+  lien.click()
+  URL.revokeObjectURL(url)
+}
+
 export function ProfileScreen() {
   const profile = useApp((s) => s.profile)
   const theme = useApp((s) => s.theme)
   const setTheme = useApp((s) => s.setTheme)
   const signOut = useApp((s) => s.signOut)
   const resetDemo = useApp((s) => s.resetDemo)
+  const supprimerCompte = useApp((s) => s.supprimerCompte)
+  const [lecture, setLecture] = useState<Document | null>(null)
+  const [confirmation, setConfirmation] = useState(false)
   const pushToast = useApp((s) => s.pushToast)
   const setStrategy = useApp((s) => s.setStrategy)
   const setDisplayName = useApp((s) => s.setDisplayName)
   const setAvatar = useApp((s) => s.setAvatar)
   const petitsDefis = useApp((s) => s.petitsDefis)
   const setPetitsDefis = useApp((s) => s.setPetitsDefis)
+  const rejouerTutoriel = useApp((s) => s.rejouerTutoriel)
+  const vues = useApp((s) => s.leconsVues.length)
   const budgets = useApp((s) => s.budgets)
   const pockets = useApp((s) => s.pockets)
   const setup = profile.setup
@@ -70,6 +108,9 @@ export function ProfileScreen() {
   const part = completude(etat)
   const restant = premiersPas(etat).filter((p) => !p.fait)
 
+  // La lecture d'un texte légal prend tout l'écran : c'est long, et c'est fait pour être lu.
+  if (lecture) return <Lecture document={lecture} onClose={() => setLecture(null)} />
+
   return (
     <div className="flex flex-col gap-5">
       <header>
@@ -82,7 +123,7 @@ export function ProfileScreen() {
           <CardHeader title="Votre compte" icon="Users" tone="mint" />
           <div className="px-5 pb-5">
             <div className="flex items-center gap-4">
-              <Avatar avatar={profile.avatar} displayName={profile.displayName} size={56} className="rounded-2xl" />
+              <Avatar photo={profile.photo} avatar={profile.avatar} displayName={profile.displayName} size={56} className="rounded-2xl" />
               <div className="min-w-0 flex-1">
                 {/*
                   Le nom se modifie sur place. C'est le seul champ du compte que
@@ -108,7 +149,10 @@ export function ProfileScreen() {
               </div>
             </div>
 
-            {/* Emblème : facultatif, et sans téléversement. */}
+            {/* Photo : facultative, réduite avant d'être enregistrée. */}
+            <PhotoProfil profile={profile} />
+
+            {/* Emblème : facultatif, affiché à défaut de photo. */}
             <div className="mt-4">
               <p className="text-[0.8rem] font-semibold text-ink-soft">Votre emblème</p>
               <div className="mt-2 flex flex-wrap gap-2">
@@ -194,25 +238,27 @@ export function ProfileScreen() {
           <div className="px-5 pb-5">
             {setup ? (
               <>
-                <dl className="flex flex-col divide-y divide-line">
-                  <Ligne terme="Budget" definition={setup.scope === 'foyer' ? 'Familial' : 'Personnel'} />
+                <p className="text-[0.78rem] font-semibold uppercase tracking-wide text-ink-muted">
+                  Ma situation
+                </p>
+                <dl className="mt-1 flex flex-col divide-y divide-line">
+                  <Ligne terme="Prénom" definition={profile.displayName || 'À renseigner'} />
                   {setup.ageRange && <Ligne terme="Tranche d’âge" definition={setup.ageRange} />}
-                  {setup.scope === 'foyer' && (
-                    <>
-                      <Ligne
-                        terme="Foyer"
-                        definition={
-                          setup.childrenCount > 0
-                            ? `${setup.childrenCount} enfant${setup.childrenCount > 1 ? 's' : ''} à charge`
-                            : 'Sans enfant à charge'
-                        }
-                      />
-                      <Ligne terme="Partage des charges" definition={PARTAGE_LABEL[setup.sharing ?? 'moitie']} />
-                    </>
-                  )}
+                  <Ligne terme="Budget" definition={setup.scope === 'foyer' ? 'Familial' : 'Personnel'} />
+                  <Ligne terme="Foyer" definition={compositionFoyer(setup)} />
+                  <Ligne terme="Pays" definition={setup.country === 'autre' ? 'Hors France' : 'France'} />
+                </dl>
+
+                <p className="mt-4 text-[0.78rem] font-semibold uppercase tracking-wide text-ink-muted">
+                  Mon organisation financière
+                </p>
+                <dl className="mt-1 flex flex-col divide-y divide-line">
                   <Ligne terme="Revenus" definition={`${setup.incomeKinds.length} source(s) · ${STABILITE[setup.incomeStability]}`} />
                   <Ligne terme="Charges suivies" definition={`${setup.chargeFamilies.length} famille(s)`} />
                   <Ligne terme="Dépenses suivies" definition={`${setup.expenseFamilies.length} enveloppe(s)`} />
+                  {setup.scope === 'foyer' && (
+                    <Ligne terme="Charges communes" definition={PARTAGE_LABEL[setup.sharing ?? 'moitie']} />
+                  )}
                   <Ligne
                     terme="Rythme de suivi"
                     definition={RYTHME_LABEL[setup.rhythm] + (setup.moment ? ` · ${setup.moment}` : '')}
@@ -230,6 +276,9 @@ export function ProfileScreen() {
             )}
           </div>
         </Card>
+
+        {/* Le foyer, modifiable : une situation familiale change. */}
+        {setup && <MonFoyer setup={setup} />}
 
         <Card>
           <CardHeader title="Apparence" hint="Suit votre système par défaut" icon="Sun" tone="amber" />
@@ -282,6 +331,38 @@ export function ProfileScreen() {
                   )}
                 />
               </span>
+            </button>
+
+            {/*
+              Rejouer le tutoriel. Les explications ne reviennent jamais
+              d'elles-mêmes — c'est le principe — mais quelqu'un qui a cliqué
+              trop vite doit pouvoir les redemander.
+            */}
+            <button
+              type="button"
+              onClick={() => {
+                rejouerTutoriel()
+                pushToast({
+                  title: 'Explications réactivées',
+                  detail: 'Elles reviendront au fil de vos gestes.',
+                  tone: 'indigo',
+                  icon: 'Lightbulb',
+                })
+              }}
+              className="mt-2 flex w-full items-center gap-3 rounded-2xl border border-line bg-surface p-3.5 text-left"
+            >
+              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-indigo-soft text-indigo-deep">
+                <Icon name="Lightbulb" size={17} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[0.88rem] font-semibold text-ink">Revoir les explications</span>
+                <span className="mt-0.5 block text-[0.76rem] leading-snug text-ink-muted">
+                  {vues === 0
+                    ? 'Aucune explication vue pour l’instant.'
+                    : `${vues} explication${vues > 1 ? 's' : ''} déjà vue${vues > 1 ? 's' : ''}.`}
+                </span>
+              </span>
+              <Icon name="RotateCcw" size={16} className="shrink-0 text-ink-muted" />
             </button>
 
             {/*
@@ -394,22 +475,69 @@ export function ProfileScreen() {
             </ul>
           </div>
 
+          {/* Les textes, lisibles hors connexion : les boutiques l'exigent. */}
+          <div className="mt-4 flex flex-col divide-y divide-line rounded-2xl border border-line bg-surface-2">
+            <button
+              type="button"
+              onClick={() => setLecture(CGU)}
+              className="flex min-h-12 items-center gap-2 px-4 py-2.5 text-left text-[0.86rem] font-semibold text-ink"
+            >
+              <Icon name="FileText" size={16} className="shrink-0 text-ink-muted" />
+              <span className="flex-1">Conditions générales d’utilisation</span>
+              <Icon name="ChevronRight" size={16} className="shrink-0 text-ink-muted" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setLecture(CONFIDENTIALITE)}
+              className="flex min-h-12 items-center gap-2 px-4 py-2.5 text-left text-[0.86rem] font-semibold text-ink"
+            >
+              <Icon name="Lock" size={16} className="shrink-0 text-ink-muted" />
+              <span className="flex-1">Politique de confidentialité</span>
+              <Icon name="ChevronRight" size={16} className="shrink-0 text-ink-muted" />
+            </button>
+          </div>
+          {profile.consents.termsAcceptedAt && (
+            <p className="mt-2 text-[0.76rem] text-ink-muted">
+              Acceptées le {dateLabel(profile.consents.termsAcceptedAt)}
+              {profile.consents.termsVersion ? ` · version ${profile.consents.termsVersion}` : ''}.
+            </p>
+          )}
+
           <div className="mt-4 flex flex-wrap gap-2">
-            <Button variant="outline" icon="ArrowDownFromLine">
+            <Button variant="outline" icon="ArrowDownFromLine" onClick={exporter}>
               Exporter mes données
             </Button>
             <Button variant="ghost" icon="RotateCcw" onClick={resetDemo}>
               Réinitialiser la démonstration
             </Button>
-            <Button variant="danger" icon="X">
+            <Button variant="danger" icon="X" onClick={() => setConfirmation(true)}>
               Supprimer mon compte
             </Button>
           </div>
 
-          <p className="mt-4 text-[0.75rem] leading-relaxed text-ink-muted">
-            Prototype : ces actions sont des maquettes. Elles seront réellement branchées lors de la phase Supabase,
-            avec journalisation des demandes et délai de traitement d’un mois maximum, conformément au RGPD.
-          </p>
+          {/*
+            La suppression demande une confirmation, et une seule : deux
+            écrans de « êtes-vous sûr » donnent l'impression qu'on cherche à
+            décourager. Celui-ci dit exactement ce qui part.
+          */}
+          {confirmation && (
+            <div className="mt-3 rounded-2xl border border-berry/40 bg-berry-soft p-4">
+              <p className="text-[0.86rem] font-semibold text-ink">Supprimer définitivement le compte ?</p>
+              <p className="mt-1 text-[0.8rem] leading-snug text-ink-soft">
+                Budgets, projets, objectifs, photo et réponses au questionnaire seront effacés de cet
+                appareil. Il n’en existe aucune copie ailleurs : l’opération est irréversible.
+                Pensez à exporter vos données avant.
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button variant="danger" icon="X" onClick={supprimerCompte}>
+                  Oui, tout effacer
+                </Button>
+                <Button variant="ghost" onClick={() => setConfirmation(false)}>
+                  Annuler
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
       </Card>
     </div>
@@ -417,6 +545,216 @@ export function ProfileScreen() {
 }
 
 /** Une ligne de synthèse : un terme, sa valeur. */
+
+/**
+ * Photo de profil : import depuis la galerie ou l'appareil photo.
+ *
+ * Le fichier choisi ne part nulle part : il est réduit à 256 px dans le
+ * navigateur, puis rangé avec le profil, sur l'appareil. Tant qu'il n'y a
+ * pas de serveur, c'est la seule copie — et c'est dit à l'écran, parce
+ * qu'une photo que l'on croit sauvegardée et qui disparaît est une perte.
+ */
+function PhotoProfil({ profile }: { profile: Profile }) {
+  const setPhoto = useApp((s) => s.setPhoto)
+  const pushToast = useApp((s) => s.pushToast)
+  const champ = useRef<HTMLInputElement>(null)
+  const [occupe, setOccupe] = useState(false)
+
+  async function choisir(fichier: File | undefined) {
+    if (!fichier) return
+    setOccupe(true)
+    try {
+      setPhoto(await vignette(fichier))
+      pushToast({ title: 'Photo enregistrée', detail: 'Elle reste sur cet appareil.', tone: 'mint', icon: 'Camera' })
+    } catch (erreur) {
+      const cause = erreur instanceof Error ? erreur.message : 'lecture'
+      pushToast({
+        title: 'Photo non enregistrée',
+        detail:
+          cause === 'poids'
+            ? 'Image trop lourde : 8 Mo au maximum.'
+            : cause === 'type'
+              ? 'Ce fichier n’est pas une image.'
+              : 'Impossible de lire cette image.',
+        tone: 'berry',
+        icon: 'AlertCircle',
+      })
+    } finally {
+      setOccupe(false)
+      if (champ.current) champ.current.value = ''
+    }
+  }
+
+  return (
+    <div className="mt-4">
+      <p className="text-[0.8rem] font-semibold text-ink-soft">Votre photo</p>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <input
+          ref={champ}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(event) => void choisir(event.target.files?.[0])}
+        />
+        <Button
+          size="sm"
+          variant="outline"
+          icon="Camera"
+          onClick={() => champ.current?.click()}
+          disabled={occupe}
+        >
+          {profile.photo ? 'Changer la photo' : 'Ajouter une photo'}
+        </Button>
+        {profile.photo && (
+          <Button size="sm" variant="ghost" icon="X" onClick={() => setPhoto(undefined)}>
+            Retirer
+          </Button>
+        )}
+      </div>
+      <p className="mt-2 text-[0.76rem] leading-snug text-ink-muted">
+        L’image est réduite à 256 px et conservée sur cet appareil uniquement. Elle ne sera envoyée
+        nulle part tant que la synchronisation n’existe pas.
+      </p>
+    </div>
+  )
+}
+
+const ENFANTS_MAX = 8
+
+/**
+ * Mon foyer : vie de couple, enfants à charge et leur âge.
+ *
+ * Ces réponses viennent du questionnaire d'arrivée, mais une situation
+ * change : il faut pouvoir la corriger ici sans tout recommencer. Les âges
+ * sont facultatifs — déclarer deux enfants sans dire leur âge est une
+ * réponse valable, pas un formulaire à moitié rempli.
+ */
+function MonFoyer({ setup }: { setup: Setup }) {
+  const setFoyer = useApp((s) => s.setFoyer)
+  const ages = setup.childrenAges ?? []
+
+  function poserEnfants(nombre: number) {
+    const borne = Math.max(0, Math.min(ENFANTS_MAX, nombre))
+    setFoyer({ childrenCount: borne, childrenAges: ages.slice(0, borne) })
+  }
+
+  function poserAge(index: number, valeur: string) {
+    const suite = [...ages]
+    while (suite.length < setup.childrenCount) suite.push(Number.NaN)
+    const age = Number.parseInt(valeur, 10)
+    suite[index] = Number.isFinite(age) ? Math.max(0, Math.min(30, age)) : Number.NaN
+    setFoyer({ childrenAges: suite.map((a) => a).filter((_, i) => i < setup.childrenCount) })
+  }
+
+  return (
+    <Card>
+      <CardHeader
+        title="Mon foyer"
+        hint="Ce que l’application doit savoir de votre situation."
+        icon="Users"
+        tone="orchid"
+      />
+      <div className="px-5 pb-5">
+        <p className="text-[0.8rem] font-semibold text-ink-soft">Votre situation</p>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <Choix actif={!setup.couple} onClick={() => setFoyer({ couple: false })} icon="User">
+            Seul·e
+          </Choix>
+          <Choix actif={!!setup.couple} onClick={() => setFoyer({ couple: true })} icon="Users">
+            En couple
+          </Choix>
+        </div>
+
+        <p className="mt-4 text-[0.8rem] font-semibold text-ink-soft">Enfants à charge</p>
+        <div className="mt-2 flex items-center gap-3">
+          <Button
+            size="sm"
+            variant="outline"
+            icon="Minus"
+            aria-label="Un enfant de moins"
+            onClick={() => poserEnfants(setup.childrenCount - 1)}
+            disabled={setup.childrenCount === 0}
+          />
+          <span className="tabular min-w-10 text-center font-display text-xl text-ink">
+            {setup.childrenCount}
+          </span>
+          <Button
+            size="sm"
+            variant="outline"
+            icon="Plus"
+            aria-label="Un enfant de plus"
+            onClick={() => poserEnfants(setup.childrenCount + 1)}
+            disabled={setup.childrenCount >= ENFANTS_MAX}
+          />
+        </div>
+
+        {setup.childrenCount > 0 && (
+          <div className="mt-3">
+            <p className="text-[0.78rem] text-ink-muted">Leur âge, si vous le souhaitez</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {Array.from({ length: setup.childrenCount }, (_, index) => (
+                <label key={index} className="flex items-center gap-1.5 rounded-xl border border-line bg-surface-2 px-2.5 py-1.5">
+                  <span className="text-[0.74rem] text-ink-muted">Enfant {index + 1}</span>
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    max={30}
+                    value={Number.isFinite(ages[index]) ? String(ages[index]) : ''}
+                    onChange={(event) => poserAge(index, event.target.value)}
+                    aria-label={`Âge de l’enfant ${index + 1}`}
+                    className="tabular w-12 rounded-lg border border-line bg-surface px-1.5 py-1 text-center text-[0.86rem] text-ink outline-none focus:border-brand"
+                  />
+                  <span className="text-[0.74rem] text-ink-muted">ans</span>
+                </label>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/*
+          Dire à quoi cela sert évite que la question paraisse indiscrète :
+          ces réponses alimentent les parts fiscales et le partage des charges,
+          rien d'autre.
+        */}
+        <p className="mt-4 rounded-xl bg-surface-2 px-3 py-2.5 text-[0.76rem] leading-snug text-ink-muted">
+          Ces informations servent à calculer vos parts fiscales et le partage des charges du foyer.
+          Elles restent sur cet appareil. Leur transfert vers un serveur fera l’objet d’une mise à
+          jour des conditions générales et de la politique de confidentialité, soumise à votre accord.
+        </p>
+      </div>
+    </Card>
+  )
+}
+
+/** Bouton de choix exclusif, assez grand pour le pouce. */
+function Choix({
+  actif,
+  onClick,
+  icon,
+  children,
+}: {
+  actif: boolean
+  onClick: () => void
+  icon: string
+  children: React.ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={actif}
+      className={clsx(
+        'flex min-h-11 items-center justify-center gap-2 rounded-xl border px-3 py-2 text-[0.86rem] font-semibold transition',
+        actif ? 'border-brand bg-brand-soft text-brand-deep' : 'border-line text-ink-soft hover:border-line-strong',
+      )}
+    >
+      <Icon name={icon} size={16} />
+      {children}
+    </button>
+  )
+}
+
 function Ligne({ terme, definition }: { terme: string; definition: string }) {
   return (
     <div className="flex items-baseline justify-between gap-3 py-2">

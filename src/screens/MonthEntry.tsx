@@ -27,6 +27,7 @@ import { BudgetVsReal } from '../components/BudgetVsReal'
 import { ReferenceCard } from '../components/ReferenceCard'
 import { TagPicker } from '../components/TagPicker'
 import { PanneauOperation } from '../components/AjouterOperation'
+import { useLecon } from '../lib/useLecon'
 import { burst } from '../lib/wow'
 import { aUnePrevision, ecartsNotables, favorable, previsionDuMois } from '../domain/previsions'
 import { addMonths, euro, euroSigned, monthKey, monthLabel } from '../lib/format'
@@ -89,6 +90,37 @@ export function MonthEntry() {
   const prevu = previsionDuMois(month, { budgets, referenceMonth, retired, planned })
   const ecarts = aUnePrevision(prevu) ? ecartsNotables(prevu, summary.totals) : []
   const locked = budget?.closed ?? false
+
+  /*
+   * Lignes saisies mais jamais pointées.
+   *
+   * Un montant posé sur une charge dit « voilà ce que ça coûte », pas
+   * « c'est réglé » : tant que la ligne n'est pas pointée, elle ne compte
+   * pas dans le disponible à ce jour. L'écart entre les deux chiffres est
+   * incompréhensible si rien ne signale ce qui reste à pointer — d'où le
+   * rappel, discret pendant le mois, et insistant au moment de clôturer.
+   */
+  const aPointer = (budget?.lines ?? []).filter((line) => {
+    const flow = CATEGORY_BY_ID[line.categoryId]?.flow
+    return (
+      line.amount > 0 &&
+      !line.paid &&
+      (flow === 'charge' || flow === 'debt' || flow === 'provision' || flow === 'saving')
+    )
+  })
+  const aPointerParPoste = (flow: Flow) =>
+    aPointer.filter((line) => CATEGORY_BY_ID[line.categoryId]?.flow === flow).length
+
+  /*
+   * Les leçons de cet écran. Elles ne partent pas à l'arrivée sur la page
+   * mais au premier geste qui les rend utiles : la bascule prévu/réel dès
+   * qu'il y a quelque chose à comparer, le pointage à la première somme
+   * saisie sur une charge, la clôture quand le mois est assez rempli pour
+   * être archivé.
+   */
+  useLecon('prevuReel', !locked)
+  useLecon('pointage', aPointer.length > 0 && vue === 'reel')
+  useLecon('cloture', !locked && aPointer.length === 0 && (budget?.lines.length ?? 0) >= 3)
 
   // Une catégorie peut porter plusieurs lignes : son montant est leur somme.
   const amountOf = (categoryId: string) =>
@@ -207,7 +239,13 @@ export function MonthEntry() {
               Rouvrir
             </Button>
           ) : (
-            <Button size="sm" icon="BookCheck" onClick={() => setClosing(true)} disabled={filledCount === 0}>
+            <Button
+              size="sm"
+              icon="BookCheck"
+              onClick={() => setClosing(true)}
+              disabled={filledCount === 0}
+              data-lecon="cloture"
+            >
               Clôturer
             </Button>
           )}
@@ -220,7 +258,7 @@ export function MonthEntry() {
         question : « comment je répartis ? » avant le mois, « où j'en suis ? »
         pendant.
       */}
-      <div className="flex gap-1.5 rounded-full border border-line bg-surface-2 p-1">
+      <div className="flex gap-1.5 rounded-full border border-line bg-surface-2 p-1" data-lecon="prevu-reel">
         {([
           { id: 'prevu' as const, label: 'Budget prévu' },
           { id: 'reel' as const, label: 'Budget réel' },
@@ -355,8 +393,8 @@ export function MonthEntry() {
                         <Icon name={category?.icon ?? 'CalendarDays'} size={13} />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[0.85rem] font-medium text-ink">{item.label}</span>
-                        <span className="block truncate text-[0.7rem] text-ink-muted">
+                        <span className="block text-[0.85rem] font-medium leading-snug text-ink">{item.label}</span>
+                        <span className="block text-[0.7rem] leading-snug text-ink-muted">
                           {category?.label ?? 'Poste'} · {item.recurrence === 'monthly' ? 'chaque mois' : 'ponctuel'}
                         </span>
                       </span>
@@ -403,36 +441,52 @@ export function MonthEntry() {
               <button
                 type="button"
                 onClick={() => setOpenFlow(isOpen ? null : flow)}
-                className="flex w-full items-center gap-3 px-5 py-4 text-left"
+                className="grid w-full grid-cols-[2.5rem_minmax(0,1fr)_auto_1.0625rem] items-center gap-x-3 gap-y-1 px-5 py-4 text-left"
                 aria-expanded={isOpen}
               >
                 <span className={clsx('grid size-10 shrink-0 place-items-center rounded-xl', TONE[meta.tone].bg, TONE[meta.tone].text)}>
                   <Icon name={meta.icon} size={19} />
                 </span>
-                <span className="min-w-0 flex-1">
+                <span className="min-w-0">
                   <span className="block font-display text-[1.05rem] leading-tight text-ink">{meta.label}</span>
-                  <span className="block truncate text-[0.76rem] text-ink-muted">
-                    {vue === 'prevu'
-                      ? meta.hint
-                      : prevuParPoste[flow] > 0
-                        ? /* « Prévu : 1 500 € · À payer : 430 € », comme la
-                             maquette. Au-delà du prévu, le mot change : une
-                             sortie qui dépasse est un dépassement, un revenu
-                             qui dépasse est une bonne nouvelle. */
-                          `Prévu : ${euro(prevuParPoste[flow])} · ${
-                            prevuParPoste[flow] - total >= 0
-                              ? `${flow === 'income' ? 'À recevoir' : 'À payer'} : ${euro(prevuParPoste[flow] - total)}`
-                              : flow === 'income'
-                                ? `Reçu en plus : ${euro(total - prevuParPoste[flow])}`
-                                : `Dépassé de ${euro(total - prevuParPoste[flow])}`
-                          }`
-                        : `${filled} ligne(s) saisie(s)`}
-                  </span>
                 </span>
                 <span className={clsx('tabular font-display text-xl', TONE[meta.tone].text)}>
                   {euro(vue === 'prevu' ? prevuParPoste[flow] : total)}
                 </span>
-                <Icon name={isOpen ? 'ChevronDown' : 'ChevronRight'} size={17} className="ml-1 text-ink-muted" />
+                <Icon name={isOpen ? 'ChevronDown' : 'ChevronRight'} size={17} className="text-ink-muted" />
+
+                {/*
+                  Le sous-titre descend sur sa propre rangée, sur toute la
+                  largeur. Coincé entre le titre et le montant, il n'avait la
+                  place que de la moitié de « Prévu : 991 € · À payer : 0 € »,
+                  et se faisait couper au milieu d'un chiffre.
+                */}
+                <span className="col-start-2 col-end-5 -mt-1 text-[0.76rem] leading-snug text-ink-muted">
+                  {vue === 'prevu'
+                    ? meta.hint
+                    : prevuParPoste[flow] > 0
+                      ? /* « Prévu : 1 500 € · À payer : 430 € », comme la
+                           maquette. Au-delà du prévu, le mot change : une
+                           sortie qui dépasse est un dépassement, un revenu
+                           qui dépasse est une bonne nouvelle. */
+                        `Prévu : ${euro(prevuParPoste[flow])} · ${
+                          prevuParPoste[flow] - total >= 0
+                            ? `${flow === 'income' ? 'À recevoir' : 'À payer'} : ${euro(prevuParPoste[flow] - total)}`
+                            : flow === 'income'
+                              ? `Reçu en plus : ${euro(total - prevuParPoste[flow])}`
+                              : `Dépassé de ${euro(total - prevuParPoste[flow])}`
+                        }`
+                      : `${filled} ligne(s) saisie(s)`}
+                </span>
+
+                {vue === 'reel' && aPointerParPoste(flow) > 0 && (
+                  <span className="col-start-2 col-end-5 flex">
+                    <span className="chip bg-amber-soft text-amber-deep">
+                      <Icon name="AlertCircle" size={12} />
+                      {aPointerParPoste(flow)} ligne{aPointerParPoste(flow) > 1 ? 's' : ''} à pointer
+                    </span>
+                  </span>
+                )}
               </button>
 
               <AnimatePresence initial={false}>
@@ -612,13 +666,14 @@ export function MonthEntry() {
                                       if (!line.paid) burst(event.currentTarget, ['mint'], 8)
                                       setLineDetails(month, rowKey, { paid: !line.paid })
                                     }}
+                                    data-lecon={!line.paid ? 'pointage' : undefined}
                                     aria-pressed={line.paid ?? false}
                                     aria-label={line.paid ? 'Payé — toucher pour annuler' : 'Marquer comme payé'}
                                     className={clsx(
                                       'flex h-7 items-center gap-1 rounded-full px-2 text-[0.7rem] font-semibold transition',
                                       line.paid
                                         ? 'bg-mint-soft text-mint-deep'
-                                        : 'text-ink-muted hover:bg-surface-2 hover:text-ink',
+                                        : 'bg-amber-soft text-amber-deep animate-pointer hover:bg-amber-soft',
                                     )}
                                   >
                                     <Icon name={line.paid ? 'Check' : 'Banknote'} size={12} />
@@ -884,6 +939,42 @@ export function MonthEntry() {
                 Mais posée maintenant, elle vaut mieux que reconstituée dans six
                 mois — c'est ce qui rendra l'histogramme de l'année lisible.
               */}
+              {/*
+                Clôturer sans avoir pointé, c'est figer un mois dont le
+                disponible est faux. On ne l'interdit pas — le bouton reste
+                actif — mais on le dit, une fois, au seul moment où c'est
+                encore réparable.
+              */}
+              {aPointer.length > 0 && (
+                <div className="mt-5 rounded-xl border border-amber/30 bg-amber-soft p-3.5">
+                  <p className="flex items-center gap-2 text-[0.82rem] font-semibold text-ink">
+                    <Icon name="AlertCircle" size={15} className="text-amber-deep" />
+                    {aPointer.length} ligne{aPointer.length > 1 ? 's' : ''} sans pointage
+                  </p>
+                  <p className="mt-1 text-[0.78rem] leading-snug text-ink-soft">
+                    {aPointer
+                      .slice(0, 3)
+                      .map((line) => line.label ?? CATEGORY_BY_ID[line.categoryId]?.label ?? '')
+                      .join(', ')}
+                    {aPointer.length > 3 ? `, et ${aPointer.length - 3} autre${aPointer.length - 3 > 1 ? 's' : ''}` : ''}
+                    . Tant qu’elles ne sont pas marquées « Payé », elles ne sont pas retirées de votre
+                    disponible à ce jour.
+                  </p>
+                  <div className="mt-2.5">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      icon="Check"
+                      onClick={() => {
+                        for (const line of aPointer) setLineDetails(month, lineKey(line), { paid: true })
+                      }}
+                    >
+                      Tout marquer comme payé
+                    </Button>
+                  </div>
+                </div>
+              )}
+
               {ecarts.length > 0 && (
                 <div className="mt-5 rounded-xl border border-amber/30 bg-amber-soft p-3.5">
                   <p className="flex items-center gap-2 text-[0.82rem] font-semibold text-ink">

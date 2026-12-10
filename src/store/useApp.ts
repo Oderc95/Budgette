@@ -33,6 +33,7 @@ import { pocketCategoryId } from '../domain/budget'
 import { CATEGORY_BY_ID } from '../domain/categories'
 import { addMonths, monthKey } from '../lib/format'
 import { levelFromXp } from '../domain/gamification'
+import { VERSION as VERSION_CONDITIONS } from '../domain/legal'
 import { newId } from '../lib/id'
 
 /** Ce qu'une clôture a produit, le temps d'une cérémonie. */
@@ -101,6 +102,16 @@ interface AppState {
    * pas, ils restent une option pour qui les veut.
    */
   petitsDefis: boolean
+  /** Identifiants des leçons du tutoriel déjà vues. */
+  leconsVues: string[]
+  /** Leçon affichée en ce moment, ou `null`. */
+  leconEnCours: string | null
+  /** Demande l'affichage d'une leçon ; sans effet si elle a déjà été vue. */
+  ouvrirLecon: (id: string) => void
+  /** Referme la leçon courante et la marque comme vue. */
+  fermerLecon: () => void
+  /** Remet le tutoriel à zéro : toutes les leçons se rejoueront. */
+  rejouerTutoriel: () => void
   /**
    * Instantané de la dernière clôture, consommé par la cérémonie de bilan.
    * `null` le reste du temps : l'écran ne s'ouvre que juste après le geste.
@@ -123,6 +134,10 @@ interface AppState {
   setDisplayName: (displayName: string) => void
   /** Emblème du profil. `undefined` revient à l'initiale du prénom. */
   setAvatar: (avatar: string | undefined) => void
+  /** Photo de profil encodée, ou `undefined` pour la retirer. */
+  setPhoto: (photo: string | undefined) => void
+  /** Situation de foyer : couple, nombre d'enfants, âges. */
+  setFoyer: (foyer: { couple?: boolean; childrenCount?: number; childrenAges?: number[] }) => void
   /** Enregistre les réponses du questionnaire d'arrivée en six étapes. */
   completeSetup: (input: { displayName: string; setup: Setup }) => void
   setTheme: (theme: ThemeChoice) => void
@@ -195,6 +210,10 @@ interface AppState {
   pushToast: (toast: Omit<Toast, 'id'>) => void
   dismissToast: (id: number) => void
   resetDemo: () => void
+  /** Enregistre l'acceptation des conditions et de la politique de confidentialité. */
+  accepterConditions: (choix: { statistiques: boolean }) => void
+  /** Efface tout, définitivement, et renvoie à l'écran de connexion. */
+  supprimerCompte: () => void
 }
 
 const initial = () => ({
@@ -219,6 +238,8 @@ const initial = () => ({
   // Éteint par défaut : le cahier des charges décrit cinq destinations, et
   // les petits défis sont une option à activer, pas le réglage d'usine.
   petitsDefis: false,
+  leconsVues: [] as string[],
+  leconEnCours: null as string | null,
   bilan: null as Bilan | null,
 })
 
@@ -244,6 +265,13 @@ function vierge() {
       email: '',
       role: 'user' as const,
       createdAt: new Date().toISOString(),
+      photo: undefined,
+      setup: undefined,
+      /*
+       * Un compte neuf n'a consenti à rien. C'est ce qui déclenche l'écran
+       * des conditions, avant la moindre question personnelle.
+       */
+      consents: { analyticsOptIn: false },
       xp: 0,
       streak: { current: 0, best: 0 },
     },
@@ -326,6 +354,20 @@ export const useApp = create<AppState>()(
         })),
 
       setAvatar: (avatar) => set((state) => ({ profile: { ...state.profile, avatar } })),
+
+      setPhoto: (photo) => set((state) => ({ profile: { ...state.profile, photo } })),
+
+      /*
+       * Le foyer ne se modifie que si le questionnaire a été rempli : sans
+       * lui, il n'y a pas de `setup` à compléter, et inventer des réponses
+       * par défaut ferait passer le questionnaire pour fait.
+       */
+      setFoyer: (foyer) =>
+        set((state) => {
+          const setup = state.profile.setup
+          if (!setup) return {}
+          return { profile: { ...state.profile, setup: { ...setup, ...foyer } } }
+        }),
 
       setDisplayName: (displayName) =>
         set((state) => ({ profile: { ...state.profile, displayName: displayName.trim() } })),
@@ -413,8 +455,26 @@ export const useApp = create<AppState>()(
         if (!budget || budget.closed) return
 
         const cible = operation.key ?? operation.categoryId
-        const actuel = budget.lines.find((l) => lineKey(l) === cible)?.amount ?? 0
-        get().setLine(month, operation.categoryId, actuel + operation.amount, operation.key)
+        const ligne = budget.lines.find((l) => lineKey(l) === cible)
+        const actuel = ligne?.amount ?? 0
+        const cumul = actuel + operation.amount
+        get().setLine(month, operation.categoryId, cumul, operation.key)
+
+        /*
+         * Une opération, c'est de l'argent qui a bougé : la ligne doit donc
+         * se pointer toute seule. Sans cela, « charges payées » restait à
+         * zéro alors qu'on venait de payer, et il fallait deviner qu'un
+         * second geste attendait ailleurs.
+         *
+         * Le pointage n'est posé qu'une fois le montant prévu atteint : un
+         * acompte de 300 € sur un loyer de 745 € n'a pas soldé le loyer, et
+         * l'annoncer payé serait un mensonge plus coûteux que l'oubli.
+         */
+        const flow = CATEGORY_BY_ID[operation.categoryId]?.flow
+        const sePointe = flow === 'charge' || flow === 'debt' || flow === 'saving' || flow === 'provision'
+        if (sePointe && cumul >= (ligne?.planned ?? 0)) {
+          get().setLineDetails(month, cible, { paid: true })
+        }
 
         set((state) => ({
           budgets: state.budgets.map((b) =>
@@ -558,6 +618,25 @@ export const useApp = create<AppState>()(
       clearBilan: () => set({ bilan: null }),
 
       setPetitsDefis: (petitsDefis) => set({ petitsDefis }),
+
+      /*
+       * Une leçon ne s'ouvre qu'une fois, et jamais par-dessus une autre :
+       * deux explications empilées, c'est une explication de trop.
+       */
+      ouvrirLecon: (id) =>
+        set((state) =>
+          state.leconsVues.includes(id) || state.leconEnCours ? {} : { leconEnCours: id },
+        ),
+
+      fermerLecon: () =>
+        set((state) => ({
+          leconEnCours: null,
+          leconsVues: state.leconEnCours && !state.leconsVues.includes(state.leconEnCours)
+            ? [...state.leconsVues, state.leconEnCours]
+            : state.leconsVues,
+        })),
+
+      rejouerTutoriel: () => set({ leconsVues: [], leconEnCours: null }),
 
       reopenMonth: (month) =>
         set((state) => ({
@@ -841,6 +920,36 @@ export const useApp = create<AppState>()(
       removePlanned: (id) => set((state) => ({ planned: state.planned.filter((p) => p.id !== id) })),
 
       resetDemo: () => set({ ...initial(), authenticated: true }),
+
+      accepterConditions: ({ statistiques }) =>
+        set((state) => {
+          const maintenant = new Date().toISOString()
+          return {
+            profile: {
+              ...state.profile,
+              consents: {
+                termsAcceptedAt: maintenant,
+                privacyAcceptedAt: maintenant,
+                termsVersion: VERSION_CONDITIONS,
+                analyticsOptIn: statistiques,
+              },
+            },
+          }
+        }),
+
+      /*
+       * Suppression du compte. Les boutiques l'exigent, et elle doit être
+       * réelle : on vide le stockage avant de remettre l'application à zéro,
+       * sinon la persistance réécrirait aussitôt ce qu'on vient d'effacer.
+       */
+      supprimerCompte: () => {
+        try {
+          localStorage.removeItem('budgette-demo')
+        } catch {
+          /* Navigation privée, stockage bloqué : il n'y avait rien à effacer. */
+        }
+        set({ ...vierge(), authenticated: false, onboarded: false })
+      },
     }),
     {
       name: 'budgette-demo',
@@ -848,7 +957,13 @@ export const useApp = create<AppState>()(
       // La session, les notifications et la cérémonie de clôture ne sont
       // jamais persistées : rouvrir l'application ne doit pas rejouer un
       // bilan déjà vu.
-      partialize: ({ toasts: _toasts, authenticated: _auth, bilan: _bilan, ...rest }) => rest,
+      partialize: ({
+        toasts: _toasts,
+        authenticated: _auth,
+        bilan: _bilan,
+        leconEnCours: _lecon,
+        ...rest
+      }) => rest,
       /*
        * Un état persisté d'une version antérieure est jeté, pas raccommodé :
        * ce sont des données de démonstration, et les garder ferait cohabiter

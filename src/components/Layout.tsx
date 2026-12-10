@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useApp } from '../store/useApp'
 import { Icon } from './Icon'
 import { Toaster } from './Toaster'
+import { Tutoriel } from './Tutoriel'
 import { BilanCloture } from './BilanCloture'
 import { levelFromXp, stageForLevel, GROWTH_STAGES, seasonForMonth } from '../domain/gamification'
 import { Ambient, Progress } from './ui/primitives'
@@ -286,7 +287,7 @@ export function Layout() {
               )
             }
           >
-            <Avatar avatar={profile.avatar} displayName={name} size={32} />
+            <Avatar photo={profile.photo} avatar={profile.avatar} displayName={name} size={32} />
             <span className="min-w-0">
               <span className="block truncate text-[0.85rem] font-semibold leading-tight text-ink">{name}</span>
               <span className="block truncate text-[0.72rem] text-ink-muted">
@@ -339,7 +340,7 @@ export function Layout() {
               className="grid size-9 shrink-0 place-items-center rounded-full"
               aria-label="Profil"
             >
-              <Avatar avatar={profile.avatar} displayName={name} size={36} />
+              <Avatar photo={profile.photo} avatar={profile.avatar} displayName={name} size={36} />
             </NavLink>
           </div>
         </header>
@@ -391,6 +392,8 @@ export function Layout() {
 
       <BilanCloture />
       <Toaster />
+      {/* Les leçons se posent au-dessus de tout, barre de navigation comprise. */}
+      <Tutoriel />
       </div>
     </>
   )

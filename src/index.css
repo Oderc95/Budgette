@@ -552,11 +552,16 @@
     .zone-appui::before {
       content: '';
       position: absolute;
-      /* Douze pixels au-dessus et au-dessous portent la hauteur à 44 px. */
+      /*
+       * Douze pixels tout autour : une croix de 20 px devient une cible de
+       * 44 px dans les quatre directions. Le débord n'était appliqué qu'en
+       * hauteur, et le bouton restait large de 28 px — en dessous de ce
+       * qu'un pouce atteint sans se tromper de ligne.
+       */
       top: -12px;
       bottom: -12px;
-      left: 0;
-      right: -8px;
+      left: -12px;
+      right: -12px;
     }
   }
 
@@ -619,4 +624,25 @@
   .ambient span {
     animation: none !important;
   }
+}
+
+/*
+ * Pastille « À payer » qui respire.
+ *
+ * Elle signale une ligne saisie dont on n'a pas dit si elle était réglée.
+ * Le battement est lent et faible — assez pour attirer l'œil qui balaie la
+ * liste, pas assez pour gêner la lecture. Il s'arrête pour qui demande
+ * moins d'animations.
+ */
+@keyframes pointer-respire {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+.animate-pointer {
+  animation: pointer-respire 2.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pointer { animation: none; }
 }

@@ -357,7 +357,17 @@ export interface Setup {
   ageRange?: string
   /** Budget individuel, ou budget du foyer. */
   scope: 'personnel' | 'foyer'
+  /** Vie de couple déclarée : elle change le partage des charges. */
+  couple?: boolean
   childrenCount: number
+  /**
+   * Âge de chaque enfant à charge, dans l'ordre de saisie.
+   *
+   * Facultatif, et séparé de `childrenCount` : on peut déclarer deux enfants
+   * sans dire leur âge. Quand les âges sont là, ils priment pour le calcul
+   * des parts fiscales à venir et pour les rappels de rentrée scolaire.
+   */
+  childrenAges?: number[]
   /** Types de revenus déclarés. */
   incomeKinds: string[]
   /** Régularité des revenus : elle change tout au prévisionnel. */
@@ -401,10 +411,20 @@ export interface Profile {
   consents: {
     termsAcceptedAt?: string
     privacyAcceptedAt?: string
+    /** Version des conditions acceptée : une nouvelle version repose la question. */
+    termsVersion?: string
     analyticsOptIn: boolean
   }
-  /** Avatar, facultatif : une image encodée ou une URL. */
+  /** Emblème choisi dans la liste, facultatif. */
   avatar?: string
+  /**
+   * Photo de profil, encodée en base64 (JPEG 256 px).
+   *
+   * Elle ne quitte pas l'appareil tant qu'il n'y a pas de serveur ; le jour
+   * où il y en aura un, c'est une donnée personnelle à part entière et son
+   * envoi devra être couvert par les CGU et la politique de confidentialité.
+   */
+  photo?: string
   /** Réponses au questionnaire d'arrivée. Absent, il reste à remplir. */
   setup?: Setup
 }

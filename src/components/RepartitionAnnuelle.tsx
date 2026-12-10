@@ -130,7 +130,7 @@ export function RepartitionAnnuelle({ annee }: { annee: number }) {
           {PARTS.map((part) => (
             <li key={part.id} className="flex items-center gap-2.5">
               <span className="block size-2.5 shrink-0 rounded-full" style={{ background: part.couleur }} />
-              <span className="min-w-0 flex-1 truncate text-[0.84rem] text-ink-soft">{part.label}</span>
+              <span className="min-w-0 flex-1 text-[0.84rem] leading-snug text-ink-soft">{part.label}</span>
               <span className="tabular shrink-0 text-[0.86rem] font-semibold text-ink">
                 {euro(valeurs[part.id])}
               </span>

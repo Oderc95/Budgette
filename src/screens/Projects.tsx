@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import clsx from 'clsx'
 import { useApp } from '../store/useApp'
+import { useLecon } from '../lib/useLecon'
 import { Button, Card, Chip } from '../components/ui/primitives'
 import { TONE } from '../components/ui/tone'
 import { Icon } from '../components/Icon'
@@ -47,6 +48,9 @@ export function Projects() {
   const moveOnProject = useApp((s) => s.moveOnProject)
   const removeProject = useApp((s) => s.removeProject)
   const updateProject = useApp((s) => s.updateProject)
+
+  // Rien à expliquer tant qu'il n'y a pas de caisse à alimenter.
+  useLecon('projet', pockets.length > 0)
 
   /** Projet dont le détail est déplié. */
   const [ouvert, setOuvert] = useState<string | null>(null)
@@ -242,6 +246,7 @@ export function Projects() {
                       setMontant('')
                       setNote('')
                     }}
+                    data-lecon="projet"
                   >
                     Ajouter une somme
                   </Button>

@@ -9,6 +9,8 @@ import { CountUp } from '../components/CountUp'
 import { Icon } from '../components/Icon'
 import { PremiersPas } from '../components/PremiersPas'
 import { PanneauOperation } from '../components/AjouterOperation'
+import { PanneauEcheance } from '../components/PlanifierEcheance'
+import { useLecon } from '../lib/useLecon'
 import { pocketBalance, summarize } from '../domain/budget'
 import { CATEGORY_BY_ID } from '../domain/categories'
 import { libellePoint, prochainPoint } from '../domain/rappel'
@@ -43,6 +45,13 @@ export function Dashboard() {
 
   const kpiRef = useCascade<HTMLDivElement>(':scope > *', [], { step: 60 })
   const [operation, setOperation] = useState(false)
+  const [echeance, setEcheance] = useState(false)
+
+  /*
+   * L'échéance ne s'explique qu'une fois le mois entamé : avant, la notion
+   * de « préremplir les mois à venir » ne renvoie à rien de vécu.
+   */
+  useLecon('echeance', summary.totals.charge > 0)
 
   /*
    * Le prochain point budget, tel que le rythme déclaré le place. Il est
@@ -104,6 +113,7 @@ export function Dashboard() {
   return (
     <div className="flex flex-col gap-5">
       <PanneauOperation ouvert={operation} month={month} onClose={() => setOperation(false)} />
+      <PanneauEcheance ouvert={echeance} month={month} onClose={() => setEcheance(false)} />
 
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
@@ -214,7 +224,7 @@ export function Dashboard() {
                     <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-surface-2 text-ink-soft">
                       <Icon name={categorie?.icon ?? 'CalendarDays'} size={15} />
                     </span>
-                    <span className="min-w-0 flex-1 truncate text-[0.86rem] font-medium text-ink">{item.label}</span>
+                    <span className="min-w-0 flex-1 text-[0.86rem] font-medium leading-snug text-ink">{item.label}</span>
                     <span className="tabular shrink-0 text-[0.86rem] font-semibold text-ink">{euro(item.amount)}</span>
                     <span
                       className={clsx(
@@ -230,11 +240,16 @@ export function Dashboard() {
             </ul>
           )}
           <div className="px-5 pb-4">
-            <Link to="/annee">
-              <Button size="sm" variant="outline" icon="Plus" full>
-                Ajouter une échéance
-              </Button>
-            </Link>
+            <Button
+              size="sm"
+              variant="outline"
+              icon="Plus"
+              full
+              onClick={() => setEcheance(true)}
+              data-lecon="echeance"
+            >
+              Ajouter une échéance
+            </Button>
           </div>
         </Card>
 
@@ -262,7 +277,7 @@ export function Dashboard() {
                       <span className={clsx('grid size-7 shrink-0 place-items-center rounded-lg', tone.bg, tone.deep)}>
                         <Icon name={projet.icon} size={13} />
                       </span>
-                      <span className="min-w-0 flex-1 truncate text-[0.86rem] font-medium text-ink">
+                      <span className="min-w-0 flex-1 text-[0.86rem] font-medium leading-snug text-ink">
                         {projet.label}
                       </span>
                       <span className="tabular shrink-0 text-[0.78rem] text-ink-soft">

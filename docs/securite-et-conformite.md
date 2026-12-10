@@ -128,7 +128,35 @@ aucune notification qui pousse à consommer. Les mécaniques de jeu servent l'ha
 l'engagement pour lui-même : pas de série qu'on perd pour une journée d'absence au point de créer de
 l'anxiété, pas de récompense conditionnée à une dépense.
 
-## 4. Ce qui reste à faire
+## 4. Données de profil ajoutées par la carte persona
+
+La carte persona du cahier des charges décrit un profil qui porte une photo, une situation de
+couple et des enfants avec leur âge. Ces trois informations sont désormais saisissables :
+
+| Donnée | Base légale visée | Où elle vit aujourd'hui |
+| --- | --- | --- |
+| Photo de profil | Consentement explicite | Réduite à 256 px dans le navigateur, stockée avec le profil sur l'appareil |
+| Situation de couple | Consentement explicite | Réponse du questionnaire, modifiable dans « Mon foyer » |
+| Nombre et âge des enfants | Consentement explicite | Idem ; l'âge reste facultatif |
+
+Elles sont facultatives, et l'application fonctionne entièrement sans elles.
+
+**Ce qu'il faudra faire avant la synchronisation.** Tant que tout reste sur l'appareil, il n'y a
+pas de transfert à couvrir. Le jour où le serveur arrive, ces trois données deviennent des données
+personnelles transmises à un tiers, et deux d'entre elles touchent à la vie familiale :
+
+- [ ] Conditions générales d'utilisation mises à jour : nommer la photo, la situation de couple et
+      les enfants dans la liste des données collectées, avec leur finalité (parts fiscales, partage
+      des charges) et leur durée de conservation
+- [ ] Politique de confidentialité mise à jour en conséquence
+- [ ] Recueil du consentement à la première synchronisation, séparé de l'acceptation des CGU,
+      refusable sans perdre l'accès au budget
+- [ ] Suppression de la photo côté serveur dès son retrait dans l'application
+- [ ] Âge des enfants : vérifier qu'aucun traitement ne relève du régime des données de mineurs
+
+Aucune de ces données ne doit partir avant que ces points soient faits.
+
+## 5. Ce qui reste à faire
 
 - [ ] Politique de confidentialité et conditions générales d'utilisation rédigées
 - [ ] Registre des traitements formalisé hors application
