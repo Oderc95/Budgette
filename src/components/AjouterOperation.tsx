@@ -257,8 +257,12 @@ export function AjouterOperation({
           <div className="flex flex-col gap-3">
             <label className="relative">
               <span className="sr-only">Rechercher un poste</span>
+              {/*
+                Pas de focus automatique : ouvrir le panneau faisait surgir le
+                clavier par-dessus la liste des postes, qu'on venait justement
+                regarder. Le clavier apparaît quand on touche le champ.
+              */}
               <input
-                autoFocus
                 value={recherche}
                 onChange={(event) => setRecherche(event.target.value)}
                 placeholder={

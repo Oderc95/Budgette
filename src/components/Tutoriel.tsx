@@ -34,20 +34,32 @@ export function Tutoriel() {
     const cible = lecon.cible ? document.querySelector(lecon.cible) : null
     if (!cible) return
     /*
-     * L'élément est d'abord amené à l'écran : une leçon qui désigne un
-     * bouton situé deux écrans plus bas ne désigne rien du tout.
+     * L'élément est amené à l'écran d'un coup, pas en douceur, et la mesure
+     * suit immédiatement, avant que le navigateur ne peigne quoi que ce soit.
+     *
+     * La version précédente faisait l'inverse : défilement animé, mesure
+     * 320 ms plus tard. Entre les deux, le voile était déjà là sans son trou
+     * et la bulle au centre de l'écran ; puis tout sautait à sa place. C'est
+     * ce clignotement que l'on voyait. Ici, le trou est à sa place dès la
+     * première image, et plus rien ne bouge ensuite.
      */
-    cible.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    cible.scrollIntoView({ block: 'center', behavior: 'auto' })
     const mesurer = () => {
       const r = cible.getBoundingClientRect()
       setTrou({ top: r.top - MARGE, left: r.left - MARGE, width: r.width + MARGE * 2, height: r.height + MARGE * 2 })
     }
-    const minuteur = setTimeout(mesurer, 320)
+    mesurer()
+    /*
+     * Une seconde mesure à l'image suivante rattrape les mises en page qui
+     * se terminent après le défilement (polices, images, barre d'adresse du
+     * téléphone). Elle tombe presque toujours sur la même valeur, et React
+     * ne repeint pas pour un état identique.
+     */
+    const image = requestAnimationFrame(mesurer)
     window.addEventListener('resize', mesurer)
     return () => {
-      clearTimeout(minuteur)
+      cancelAnimationFrame(image)
       window.removeEventListener('resize', mesurer)
-      setTrou(null)
     }
   }, [lecon])
 
@@ -76,7 +88,7 @@ export function Tutoriel() {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        transition={{ duration: 0.22 }}
+        transition={{ duration: 0.18, ease: 'easeOut' }}
         role="dialog"
         aria-modal="true"
         aria-label={lecon.titre}
@@ -84,7 +96,12 @@ export function Tutoriel() {
         {/* Le voile. Sans cible, il couvre tout l'écran. */}
         {trou ? (
           <>
-            <motion.div
+            {/*
+              Le trou ne s'anime pas. Une mise à l'échelle, même légère, fait
+              respirer une ombre portée de dix mille pixels : tout l'écran
+              pulsait. Le fondu du voile suffit.
+            */}
+            <div
               className="pointer-events-none absolute rounded-2xl"
               style={{
                 top: trou.top,
@@ -95,9 +112,6 @@ export function Tutoriel() {
                 outline: '2px solid var(--c-brand)',
                 outlineOffset: 2,
               }}
-              initial={{ opacity: 0, scale: 0.96 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ type: 'spring', stiffness: 300, damping: 26 }}
             />
             {/* Le clic en dehors de la bulle ferme, comme partout ailleurs. */}
             <button
@@ -116,16 +130,13 @@ export function Tutoriel() {
           />
         )}
 
-        <motion.div
+        <div
           className="pad-safe-x absolute left-0 right-0 [--pad-x:1rem]"
           style={
             trou
               ? { top: haut, bottom: bas }
               : { top: '50%', transform: 'translateY(-50%)' }
           }
-          initial={{ opacity: 0, y: dessous ? 10 : -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1, type: 'spring', stiffness: 280, damping: 26 }}
         >
           <div className="mx-auto w-full max-w-sm rounded-2xl bg-surface p-4 shadow-xl">
             <p className="flex items-center gap-2 text-[0.72rem] font-bold uppercase tracking-wide text-brand-deep">
@@ -144,7 +155,7 @@ export function Tutoriel() {
               J’ai compris
             </Button>
           </div>
-        </motion.div>
+        </div>
       </motion.div>
     </AnimatePresence>
   )
