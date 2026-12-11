@@ -405,6 +405,13 @@ export interface Setup {
   sharing: 'moitie' | 'prorata' | 'montant_fixe' | null
   /** Horodatage de la fin du questionnaire. */
   completedAt?: string
+  /**
+   * Horodatage de la première saisie des revenus et charges récurrents.
+   *
+   * Tant qu'il est absent, l'application s'ouvre sur cette saisie : sans
+   * elle, « Mon mois » est une page blanche et rien n'a de quoi se calculer.
+   */
+  premiereSaisie?: string
 }
 
 export interface Profile {

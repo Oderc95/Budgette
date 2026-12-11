@@ -146,6 +146,11 @@ interface AppState {
   }) => void
   /** Enregistre les réponses du questionnaire d'arrivée en six étapes. */
   completeSetup: (input: { displayName: string; setup: Setup }) => void
+  /**
+   * Enregistre la première saisie : les lignes du mois en cours, leur
+   * prévisionnel, et les échéances récurrentes qui prérempliront la suite.
+   */
+  terminerPremiereSaisie: (lignes: { categoryId: string; label?: string; amount: number }[]) => void
   setTheme: (theme: ThemeChoice) => void
   setActiveMonth: (month: MonthKey) => void
   setLine: (month: MonthKey, categoryId: string, amount: number, key?: string) => void
@@ -358,6 +363,35 @@ export const useApp = create<AppState>()(
             setup,
           },
         })),
+
+      /*
+       * Une seule saisie, trois effets. Le montant devient la ligne du mois
+       * en cours et son prévisionnel — ce qui est déclaré comme récurrent
+       * est, par définition, ce qu'on prévoyait. Et chaque ligne devient une
+       * échéance mensuelle au calendrier, pour que les mois suivants
+       * s'ouvrent déjà remplis au lieu d'être à ressaisir.
+       */
+      terminerPremiereSaisie: (lignes) => {
+        const mois = get().activeMonth
+        for (const ligne of lignes) {
+          if (ligne.amount <= 0) continue
+          get().setLine(mois, ligne.categoryId, ligne.amount)
+          get().setPlanned(mois, ligne.categoryId, ligne.amount)
+          get().addPlanned({
+            id: newId('pln'),
+            label: ligne.label ?? CATEGORY_BY_ID[ligne.categoryId]?.label ?? 'Ligne',
+            categoryId: ligne.categoryId,
+            amount: ligne.amount,
+            day: 1,
+            recurrence: 'monthly',
+          })
+        }
+        set((state) => ({
+          profile: state.profile.setup
+            ? { ...state.profile, setup: { ...state.profile.setup, premiereSaisie: new Date().toISOString() } }
+            : state.profile,
+        }))
+      },
 
       setAvatar: (avatar) => set((state) => ({ profile: { ...state.profile, avatar } })),
 
