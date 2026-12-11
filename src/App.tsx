@@ -4,6 +4,7 @@ import { useApp } from './store/useApp'
 import { SignIn } from './screens/SignIn'
 import { Setup6 } from './screens/Setup6'
 import { Consentement } from './screens/Consentement'
+import { PremiereSaisie } from './screens/PremiereSaisie'
 import { Dashboard } from './screens/Dashboard'
 import { MonthEntry } from './screens/MonthEntry'
 import { Year } from './screens/Year'
@@ -40,6 +41,15 @@ export function App() {
    */
   if (!profile.consents.termsAcceptedAt || !profile.consents.privacyAcceptedAt) return <Consentement />
   if (!onboarded) return <Setup6 />
+  /*
+   * Première saisie obligatoire : sans un revenu et une charge, « Mon mois »
+   * n'a rien à montrer. On ne laisse donc pas entrer avant.
+   *
+   * La seconde condition protège les comptes antérieurs à cette étape : un
+   * budget déjà rempli valait saisie, inutile de la redemander.
+   */
+  if (!profile.setup?.premiereSaisie && budgets.every((budget) => budget.lines.length === 0))
+    return <PremiereSaisie />
 
   return (
     <Routes>

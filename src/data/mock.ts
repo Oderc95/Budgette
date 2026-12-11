@@ -362,6 +362,7 @@ export const MOCK_PROFILE: Profile = {
     taxEstimate: true,
     sharing: 'prorata',
     completedAt: '2026-01-05T18:52:00.000Z',
+    premiereSaisie: '2026-01-05T18:58:00.000Z',
   },
 }
 
