@@ -44,6 +44,7 @@ premiers utilisateurs.
 
 Variantes à tester (on choisit celle qui convertit, pas celle qu'on
 préfère) :
+
 - « Le budget familial, sans connexion bancaire et sans publicité. »
 - « Dix minutes le dimanche soir, et vous savez. »
 
@@ -153,6 +154,7 @@ lancement divise le nombre d'installations par cinq à dix et vous prive
 du seul signal qui compte — est-ce que les gens reviennent au mois 2 ?
 
 Le plan réaliste :
+
 - **Sept. 2027 → mars 2028** : tout gratuit, sans publicité. Message
   assumé : « gratuit, sans publicité, et vos données ne partent pas. »
 - **À partir de 2028, si la rétention est là** : un « Budgette+ » à
