@@ -216,6 +216,12 @@ export interface SavingsPocket {
   priority?: boolean
   /** Versements et retraits enregistrés depuis l'écran Projets. */
   movements?: ProjectMovement[]
+  /**
+   * Projet financé et rangé. Il garde son solde et son historique — un
+   * projet archivé n'est pas un projet supprimé — mais il descend en bas de
+   * la liste et ne propose plus ses actions.
+   */
+  archived?: boolean
 }
 
 /** Familles d'objectifs proposées à l'onboarding. */

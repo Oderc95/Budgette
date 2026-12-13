@@ -64,7 +64,13 @@ export function Projects() {
 
   // La réserve de sécurité d'abord : c'est l'ordre du cahier des charges, et
   // c'est aussi l'ordre dans lequel on doit remplir ses poches.
-  const liste = [...pockets].sort((a, b) => Number(Boolean(b.priority)) - Number(Boolean(a.priority)))
+  const liste = [...pockets].sort(
+    (a, b) =>
+      // Les projets rangés passent derrière ceux en cours, quelle que soit
+      // leur priorité : un projet financé n'a plus besoin d'attention.
+      Number(Boolean(a.archived)) - Number(Boolean(b.archived)) ||
+      Number(Boolean(b.priority)) - Number(Boolean(a.priority)),
+  )
   const total = liste.reduce((somme, p) => somme + pocketBalance(p, budgets), 0)
 
   function enregistrer() {
@@ -190,7 +196,12 @@ export function Projects() {
                   <div className="min-w-0 flex-1">
                     <p className="flex flex-wrap items-center gap-2">
                       <span className="font-display text-[1.05rem] leading-tight text-ink">{projet.label}</span>
-                      {projet.priority && (
+                      {projet.archived && (
+                        <Chip tone="mint" icon="BookCheck">
+                          Financé
+                        </Chip>
+                      )}
+                      {projet.priority && !projet.archived && (
                         <Chip tone="berry" icon="Shield">
                           Prioritaire
                         </Chip>
@@ -236,41 +247,51 @@ export function Projects() {
                   </span>
                 </div>
 
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <Button
-                    size="sm"
-                    icon="Plus"
-                    onClick={(event) => {
-                      burst(event.currentTarget as HTMLElement, [projet.tone, 'mint'])
-                      setMouvement({ id: projet.id, kind: 'ajout' })
-                      setMontant('')
-                      setNote('')
-                    }}
-                    data-lecon="projet"
-                  >
-                    Ajouter une somme
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    icon="ArrowDownFromLine"
-                    disabled={solde <= 0}
-                    onClick={() => {
-                      setMouvement({ id: projet.id, kind: 'utilisation' })
-                      setMontant('')
-                      setNote('')
-                    }}
-                  >
-                    Retirer une somme
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    icon="PenLine"
-                    onClick={() => setReglage(reglage === projet.id ? null : projet.id)}
-                  >
-                    Modifier
-                  </Button>
+                {/*
+                  Trois actions, trois colonnes, un seul encadré. Empilées en
+                  pleine largeur, elles occupaient la moitié de la carte pour
+                  trois gestes dont deux sont rares.
+                */}
+                <div className="mt-3 grid grid-cols-3 gap-1 rounded-2xl border border-line bg-surface-2 p-1">
+                    <button
+                      type="button"
+                      onClick={(event) => {
+                        burst(event.currentTarget, [projet.tone, 'mint'])
+                        setMouvement({ id: projet.id, kind: 'ajout' })
+                        setMontant('')
+                        setNote('')
+                      }}
+                      data-lecon="projet"
+                      className="flex flex-col items-center gap-1 rounded-xl px-1 py-2 text-[0.72rem] font-semibold text-brand-deep transition hover:bg-brand-soft"
+                    >
+                      <Icon name="Plus" size={16} />
+                      Ajouter
+                    </button>
+                    <button
+                      type="button"
+                      disabled={solde <= 0}
+                      onClick={() => {
+                        setMouvement({ id: projet.id, kind: 'utilisation' })
+                        setMontant('')
+                        setNote('')
+                      }}
+                      className="flex flex-col items-center gap-1 rounded-xl px-1 py-2 text-[0.72rem] font-semibold text-ink-soft transition hover:bg-surface disabled:opacity-40"
+                    >
+                      <Icon name="ArrowDownFromLine" size={16} />
+                      Retirer
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setReglage(reglage === projet.id ? null : projet.id)}
+                      aria-expanded={reglage === projet.id}
+                      className="flex flex-col items-center gap-1 rounded-xl px-1 py-2 text-[0.72rem] font-semibold text-ink-soft transition hover:bg-surface"
+                    >
+                      <Icon name="PenLine" size={16} />
+                      Modifier
+                    </button>
+                </div>
+
+                <div className="mt-2 flex flex-wrap items-center gap-2">
                   <Button
                     size="sm"
                     variant="ghost"
@@ -279,6 +300,51 @@ export function Projects() {
                   >
                     Voir le projet
                   </Button>
+                  {/*
+                    L'archivage n'apparaît qu'une fois l'objectif atteint :
+                    proposer de ranger un projet à moitié financé n'aurait
+                    aucun sens. Rien n'est perdu — le solde et l'historique
+                    restent, et le projet se rouvre.
+                  */}
+                  {projet.archived ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      icon="RotateCcw"
+                      className="ml-auto"
+                      onClick={() => updateProject(projet.id, { archived: false })}
+                    >
+                      Rouvrir
+                    </Button>
+                  ) : (
+                    cible !== null && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        icon="BookCheck"
+                        className="ml-auto"
+                        onClick={(event) => {
+                          burst(event.currentTarget, [projet.tone, 'mint'])
+                          /*
+                            Marquer financé, c'est verser ce qui manque : le
+                            projet ne peut pas être « financé » et afficher
+                            en même temps un reste à réunir. Si le solde y
+                            est déjà, on range, sans mouvement fictif.
+                          */
+                          if (reste > 0) {
+                            moveOnProject(projet.id, {
+                              amount: reste,
+                              kind: 'ajout',
+                              note: 'Complément de financement',
+                            })
+                          }
+                          updateProject(projet.id, { archived: true })
+                        }}
+                      >
+                        {reste > 0 ? 'Financer' : 'Archiver'}
+                      </Button>
+                    )
+                  )}
                 </div>
 
                 {/*
@@ -306,7 +372,7 @@ export function Projects() {
                         </label>
 
                         <div className="flex flex-wrap gap-2.5">
-                          <label className="flex min-w-[8rem] flex-1 flex-col gap-1">
+                          <label className="flex min-w-0 flex-1 basis-[8rem] flex-col gap-1">
                             <span className="text-[0.76rem] font-semibold text-ink-soft">Objectif</span>
                             <span className="relative">
                               <input
@@ -331,7 +397,7 @@ export function Projects() {
                             </span>
                           </label>
 
-                          <label className="flex min-w-[8rem] flex-1 flex-col gap-1">
+                          <label className="flex min-w-0 flex-1 basis-[8rem] flex-col gap-1">
                             <span className="text-[0.76rem] font-semibold text-ink-soft">
                               Date cible <span className="font-normal text-ink-muted">· facultative</span>
                             </span>
@@ -341,7 +407,7 @@ export function Projects() {
                               onChange={(event) =>
                                 updateProject(projet.id, { deadline: event.target.value || undefined })
                               }
-                              className="rounded-xl border border-line bg-surface px-3 py-2.5 text-ink outline-none focus:border-brand"
+                              className="w-full min-w-0 rounded-xl border border-line bg-surface px-3 py-2.5 text-ink outline-none focus:border-brand"
                             />
                           </label>
                         </div>
