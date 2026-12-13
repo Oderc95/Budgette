@@ -8,7 +8,7 @@ import { RepartitionAnnuelle } from '../components/RepartitionAnnuelle'
 import { CATEGORY_BY_ID, FLOW_META } from '../domain/categories'
 import { summarize } from '../domain/budget'
 import type { MonthKey } from '../domain/types'
-import { Card } from '../components/ui/primitives'
+import { Button, Card } from '../components/ui/primitives'
 import { TONE } from '../components/ui/tone'
 import { Icon } from '../components/Icon'
 import { useCascade } from '../lib/useCascade'
@@ -37,6 +37,15 @@ export function Year() {
   const live = monthKey(new Date())
   const [annee, setAnnee] = useState(Number(live.slice(0, 4)))
   const [creating, setCreating] = useState<MonthKey | null>(null)
+  /*
+   * Douze cases dépliées font une page à défiler longuement pour trouver un
+   * mois. On n'ouvre donc que celui du jour, et chaque case s'ouvre d'un
+   * geste. Tout replié, la grille se resserre et redevient un calendrier
+   * qu'on lit d'un coup d'œil.
+   */
+  const [deplies, setDeplies] = useState<string[]>([live])
+  const basculer = (key: string) =>
+    setDeplies((liste) => (liste.includes(key) ? liste.filter((k) => k !== key) : [...liste, key]))
   const grille = useCascade<HTMLDivElement>(':scope > *', [annee], { step: 25 })
 
   const parMois = Array.from({ length: 12 }, (_, index) => {
@@ -62,9 +71,14 @@ export function Year() {
   return (
     <div className="flex flex-col gap-5">
       <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
+        {/*
+          Le sélecteur d'année est le seul objet de cette ligne : collé à
+          gauche sur un écran étroit, il semblait avoir perdu son voisin. Il
+          se centre tant que la largeur ne donne rien d'autre à aligner.
+        */}
+        <div className="w-full min-w-0 text-center sm:w-auto sm:text-left">
           <p className="eyebrow">Mon année</p>
-          <div className="mt-1 flex items-center gap-2">
+          <div className="mt-1 flex items-center justify-center gap-2 sm:justify-start">
             <button
               type="button"
               onClick={() => setAnnee(annee - 1)}
@@ -85,7 +99,7 @@ export function Year() {
               <Icon name="ChevronRight" size={16} />
             </button>
           </div>
-          <p className="mt-1.5 max-w-2xl text-[0.9rem] leading-relaxed text-ink-soft">
+          <p className="mx-auto mt-1.5 max-w-2xl text-[0.9rem] leading-relaxed text-ink-soft sm:mx-0">
             Cliquez un mois pour y planifier une charge fixe — répétée chaque mois —, une dépense
             ponctuelle ou une charge à venir. « Mon mois » proposera de tout préremplir.
           </p>
@@ -116,31 +130,59 @@ export function Year() {
         </div>
       </Card>
 
-      {/* Le calendrier géant : une grande case par mois, cliquable */}
-      <div ref={grille} className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+      {/* Le calendrier géant : une case par mois, repliable */}
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-[0.82rem] font-semibold text-ink-soft">
+          {deplies.length === 0
+            ? 'Les douze mois, repliés'
+            : `${deplies.length} mois déplié${deplies.length > 1 ? 's' : ''}`}
+        </p>
+        <Button
+          size="sm"
+          variant="outline"
+          icon={deplies.length === 0 ? 'ChevronDown' : 'Minus'}
+          onClick={() => setDeplies(deplies.length === 0 ? parMois.map((m) => m.key) : [])}
+        >
+          {deplies.length === 0 ? 'Tout déplier' : 'Tout replier'}
+        </Button>
+      </div>
+
+      <div
+        ref={grille}
+        className={clsx(
+          'grid gap-3',
+          deplies.length === 0
+            ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6'
+            : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4',
+        )}
+      >
         {parMois.map((m) => {
           const courant = m.key === live
+          const ouvert = deplies.includes(m.key)
           const suivi = !!m.budget && m.budget.lines.length > 0
           const totalPrevu = m.items.reduce((sum, item) => sum + item.amount, 0)
           return (
             <div
               key={m.key}
-              role="button"
-              tabIndex={0}
-              onClick={() => setCreating(m.key)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' || event.key === ' ') {
-                  event.preventDefault()
-                  setCreating(m.key)
-                }
-              }}
-              aria-label={`Planifier un élément en ${MOIS_PLEINS[m.index]} ${annee}`}
               className={clsx(
-                'card group flex min-h-[12rem] cursor-pointer flex-col p-3.5 text-left transition hover:-translate-y-0.5',
+                'card group flex flex-col p-3.5 text-left transition',
+                ouvert && 'min-h-[12rem]',
                 courant && 'ring-2 ring-brand/35',
               )}
             >
               <header className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => basculer(m.key)}
+                  aria-expanded={ouvert}
+                  aria-label={`${ouvert ? 'Replier' : 'Déplier'} ${MOIS_PLEINS[m.index]} ${annee}`}
+                  className="zone-appui relative -m-1 flex min-w-0 flex-1 items-center gap-2 rounded-lg p-1 text-left transition hover:bg-surface-2"
+                >
+                <Icon
+                  name="ChevronDown"
+                  size={14}
+                  className={clsx('shrink-0 text-ink-muted transition-transform', !ouvert && '-rotate-90')}
+                />
                 <span
                   className={clsx(
                     'font-display text-[1.05rem] leading-none',
@@ -166,14 +208,33 @@ export function Year() {
                 ) : (
                   <span className="chip bg-surface-2 px-1.5 py-0 text-[0.62rem] text-ink-muted">À préparer</span>
                 )}
-                <span
-                  className="ml-auto grid size-7 shrink-0 place-items-center rounded-lg border border-line text-ink-muted transition group-hover:border-brand group-hover:bg-brand-soft group-hover:text-brand-deep"
-                  aria-hidden
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCreating(m.key)}
+                  aria-label={`Planifier un élément en ${MOIS_PLEINS[m.index]} ${annee}`}
+                  title="Ajouter une charge, une dépense ou une échéance"
+                  className="zone-appui relative ml-auto grid size-8 shrink-0 place-items-center rounded-lg border border-line text-ink-muted transition hover:border-brand hover:bg-brand-soft hover:text-brand-deep"
                 >
-                  <Icon name="Plus" size={14} />
-                </span>
+                  <Icon name="Plus" size={15} />
+                </button>
               </header>
 
+              {/* Replié, la case garde le seul chiffre qui dit à quoi s'attendre. */}
+              {!ouvert && (
+                <p className="tabular mt-2 text-[0.78rem] text-ink-muted">
+                  {totalPrevu > 0 ? (
+                    <>
+                      Prévu <span className="font-semibold text-ink">{euro(totalPrevu)}</span>
+                    </>
+                  ) : (
+                    'Mois libre'
+                  )}
+                </p>
+              )}
+
+              {ouvert && (
+                <>
               <ul className="mt-2.5 flex flex-1 flex-col gap-1">
                 {m.items.map((item) => {
                   const tone = TONE[FLOW_META[CATEGORY_BY_ID[item.categoryId]?.flow ?? 'charge'].tone]
@@ -205,7 +266,7 @@ export function Year() {
                 })}
                 {m.items.length === 0 && (
                   <li className="rounded-lg border border-dashed border-line px-2 py-1.5 text-[0.7rem] text-ink-muted">
-                    Rien de prévu — cliquez pour planifier
+                    Rien de prévu — le « + » pose une échéance
                   </li>
                 )}
               </ul>
@@ -237,6 +298,8 @@ export function Year() {
                 )}
                 {totalPrevu === 0 && !suivi && <span>Mois libre</span>}
               </footer>
+                </>
+              )}
             </div>
           )
         })}

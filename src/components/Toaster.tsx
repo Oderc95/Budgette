@@ -1,8 +1,56 @@
+import { useEffect } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import clsx from 'clsx'
 import { useApp } from '../store/useApp'
 import { Icon } from './Icon'
 import { TONE } from './ui/tone'
+
+/** Durée d'affichage, en phase avec la jauge dessinée au bas de la bulle. */
+const DUREE = 4600
+
+/**
+ * Une bulle : elle s'efface seule, au clic, ou d'un glissement latéral.
+ *
+ * Le minuteur est ici, dans le composant qui l'affiche, et non seulement
+ * dans le magasin : une bulle écrite directement dans la liste restait
+ * sinon à l'écran indéfiniment, et il fallait la toucher pour s'en
+ * débarrasser. Deux secondes de marge sur la jauge laissent au minuteur du
+ * magasin la main quand il existe, et rattrapent le cas contraire.
+ */
+function Bulle({
+  toastId,
+  onDismiss,
+  children,
+  ...rest
+}: ComponentProps<typeof motion.button> & {
+  toastId: number
+  onDismiss: (id: number) => void
+  children: ReactNode
+}) {
+  useEffect(() => {
+    const minuteur = window.setTimeout(() => onDismiss(toastId), DUREE + 2000)
+    return () => window.clearTimeout(minuteur)
+  }, [toastId, onDismiss])
+
+  return (
+    <motion.button
+      type="button"
+      onClick={() => onDismiss(toastId)}
+      drag="x"
+      dragConstraints={{ left: 0, right: 0 }}
+      dragElastic={0.7}
+      dragMomentum={false}
+      onDragEnd={(_, info) => {
+        // Un geste franc, ou un geste court mais rapide : les deux comptent.
+        if (Math.abs(info.offset.x) > 80 || Math.abs(info.velocity.x) > 520) onDismiss(toastId)
+      }}
+      {...rest}
+    >
+      {children}
+    </motion.button>
+  )
+}
 
 /**
  * Notifications de récompense.
@@ -25,10 +73,10 @@ export function Toaster() {
         {toasts.map((toast, index) => {
           const tone = TONE[toast.tone]
           return (
-            <motion.button
+            <Bulle
               key={toast.id}
-              type="button"
-              onClick={() => dismiss(toast.id)}
+              toastId={toast.id}
+              onDismiss={dismiss}
               layout
               className={clsx(
                 'pointer-events-auto relative flex w-full max-w-sm items-center gap-3 overflow-hidden rounded-2xl',
@@ -71,10 +119,10 @@ export function Toaster() {
                 className={clsx('absolute bottom-0 left-0 h-[3px] rounded-full', tone.solid)}
                 initial={{ width: '100%' }}
                 animate={{ width: '0%' }}
-                transition={{ duration: 4.6, ease: 'linear' }}
+                transition={{ duration: DUREE / 1000, ease: 'linear' }}
                 aria-hidden
               />
-            </motion.button>
+            </Bulle>
           )
         })}
       </AnimatePresence>

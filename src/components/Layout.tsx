@@ -1,4 +1,4 @@
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import clsx from 'clsx'
 import { useEffect, useRef, useState } from 'react'
@@ -24,18 +24,21 @@ import { CONDITION_SECTION, objectifManquant, sectionsOuvertes, type SectionId }
  */
 const ROUTE_ORDER = ['/', '/mois', '/projets', '/annee', '/profil', '/quetes', '/jardin', '/admin']
 
+/*
+ * Un seul axe, et rien d'autre. Le léger rétrécissement qui accompagnait le
+ * glissement faisait remonter puis redescendre les bords du contenu : l'œil
+ * lisait une diagonale là où le mouvement se voulait horizontal.
+ */
 const ECRAN = {
-  enter: (direction: number) => ({ opacity: 0, x: 44 * direction, scale: 0.985 }),
+  enter: (direction: number) => ({ opacity: 0, x: 44 * direction }),
   center: {
     opacity: 1,
     x: 0,
-    scale: 1,
     transition: { duration: 0.26, ease: [0.22, 1, 0.36, 1] as const },
   },
   exit: (direction: number) => ({
     opacity: 0,
     x: -38 * direction,
-    scale: 0.985,
     transition: { duration: 0.15, ease: 'easeIn' as const },
   }),
 }
@@ -327,8 +330,14 @@ export function Layout() {
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Barre supérieure — écrans étroits */}
         <header className="pad-safe-top pad-safe-x [--pad-x:1rem] [--pad-top:0.75rem] sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-line bg-bg/90 pb-3 backdrop-blur-xl lg:hidden">
-          {/* La signature ne tient pas à côté des commandes sur un écran étroit. */}
-          <Logo size="sm" tagline={false} />
+          {/*
+            La signature ne tient pas à côté des commandes sur un écran
+            étroit. Elle ramène à l'accueil : c'est le geste attendu partout
+            ailleurs, et il n'y avait rien d'autre à cet endroit.
+          */}
+          <Link to="/" aria-label="Revenir à l’accueil" className="zone-appui relative shrink-0">
+            <Logo size="sm" tagline={false} />
+          </Link>
           <div className="flex shrink-0 items-center gap-2">
             {/*
               La flamme affichait une « série de jours » que rien dans

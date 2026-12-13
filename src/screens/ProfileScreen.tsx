@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
 import clsx from 'clsx'
 import { Link } from 'react-router-dom'
 import { useApp, type ThemeChoice } from '../store/useApp'
-import { Button, Card, CardHeader, Chip, Progress } from '../components/ui/primitives'
+import { Button, Card, CardHeader, Chip } from '../components/ui/primitives'
 import { CONDITION_SECTION, completude, premiersPas, sectionsOuvertes } from '../domain/progression'
 import { Icon } from '../components/Icon'
 import { Avatar } from '../components/Avatar'
@@ -71,7 +72,6 @@ export function ProfileScreen() {
   const [confirmation, setConfirmation] = useState(false)
   const pushToast = useApp((s) => s.pushToast)
   const setDisplayName = useApp((s) => s.setDisplayName)
-  const setAvatar = useApp((s) => s.setAvatar)
   const petitsDefis = useApp((s) => s.petitsDefis)
   const setPetitsDefis = useApp((s) => s.setPetitsDefis)
   const rejouerTutoriel = useApp((s) => s.rejouerTutoriel)
@@ -120,8 +120,8 @@ export function ProfileScreen() {
         <Card>
           <CardHeader title="Votre compte" icon="Users" tone="mint" />
           <div className="px-5 pb-5">
-            <div className="flex items-center gap-4">
-              <Avatar photo={profile.photo} avatar={profile.avatar} displayName={profile.displayName} size={56} className="rounded-2xl" />
+            <div className="flex flex-wrap items-center gap-4">
+              <ChoixAvatar profile={profile} part={part} />
               <div className="min-w-0 flex-1">
                 {/*
                   Le nom se modifie sur place. C'est le seul champ du compte que
@@ -143,63 +143,18 @@ export function ProfileScreen() {
                   <Chip tone="indigo" icon="CalendarDays">
                     Depuis le {dateLabel(profile.createdAt)}
                   </Chip>
+                  <Chip tone="brand" icon="CheckCircle2">
+                    Complété à {Math.round(part * 100)} %
+                  </Chip>
                 </p>
               </div>
             </div>
 
-            {/* Photo : facultative, réduite avant d'être enregistrée. */}
-            <PhotoProfil profile={profile} />
-
-            {/* Emblème : facultatif, affiché à défaut de photo. */}
-            <div className="mt-4">
-              <p className="text-[0.8rem] font-semibold text-ink-soft">Votre emblème</p>
-              <div className="mt-2 flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => setAvatar(undefined)}
-                  aria-pressed={!profile.avatar}
-                  aria-label="Utiliser mon initiale"
-                  className={clsx(
-                    'grid size-10 place-items-center rounded-full border-2 transition',
-                    !profile.avatar ? 'border-brand' : 'border-transparent hover:border-line-strong',
-                  )}
-                >
-                  <Avatar displayName={profile.displayName} size={34} />
-                </button>
-                {EMBLEMES.map((embleme) => (
-                  <button
-                    key={embleme.id}
-                    type="button"
-                    onClick={() => setAvatar(embleme.id)}
-                    aria-pressed={profile.avatar === embleme.id}
-                    aria-label={`Emblème ${embleme.id}`}
-                    className={clsx(
-                      'grid size-10 place-items-center rounded-full border-2 transition',
-                      profile.avatar === embleme.id ? 'border-brand' : 'border-transparent hover:border-line-strong',
-                    )}
-                  >
-                    <Avatar avatar={embleme.id} displayName={profile.displayName} size={34} />
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Complétude : la même liste qu'à l'accueil, donc les deux ne
-                peuvent pas se contredire. */}
-            <div className="mt-5 rounded-2xl border border-line bg-surface-2 p-3.5">
-              <p className="flex items-baseline justify-between text-[0.82rem] font-semibold text-ink">
-                Compte complété
-                <span className="tabular font-display text-lg text-brand-deep">{Math.round(part * 100)} %</span>
+            {restant.length > 0 && (
+              <p className="mt-4 text-[0.78rem] leading-snug text-ink-muted">
+                Il reste à {restant.map((p) => p.label.toLowerCase()).join(', ')}.
               </p>
-              <div className="mt-2">
-                <Progress value={part} tone="brand" height={6} label="Complétude du compte" />
-              </div>
-              {restant.length > 0 && (
-                <p className="mt-2 text-[0.76rem] leading-snug text-ink-muted">
-                  Il reste à {restant.map((p) => p.label.toLowerCase()).join(', ')}.
-                </p>
-              )}
-            </div>
+            )}
 
             <div className="mt-4 flex flex-col gap-2">
               <Button variant="outline" full icon="Lock">
@@ -521,10 +476,21 @@ export function ProfileScreen() {
  * pas de serveur, c'est la seule copie — et c'est dit à l'écran, parce
  * qu'une photo que l'on croit sauvegardée et qui disparaît est une perte.
  */
-function PhotoProfil({ profile }: { profile: Profile }) {
+/**
+ * L'avatar, et tout ce qu'on peut mettre dedans.
+ *
+ * Les emblèmes occupaient une grille permanente, la photo un gros bouton,
+ * et la complétude une carte à part : trois blocs pour une seule idée.
+ * L'avatar devient le bouton de son propre réglage — on le touche, le choix
+ * se déroule, et il se referme dès qu'on a choisi. L'anneau qui l'entoure
+ * dit où en est le profil, à l'endroit où l'on regarde déjà.
+ */
+function ChoixAvatar({ profile, part }: { profile: Profile; part: number }) {
   const setPhoto = useApp((s) => s.setPhoto)
+  const setAvatar = useApp((s) => s.setAvatar)
   const pushToast = useApp((s) => s.pushToast)
   const champ = useRef<HTMLInputElement>(null)
+  const [ouvert, setOuvert] = useState(false)
   const [occupe, setOccupe] = useState(false)
 
   async function choisir(fichier: File | undefined) {
@@ -532,6 +498,7 @@ function PhotoProfil({ profile }: { profile: Profile }) {
     setOccupe(true)
     try {
       setPhoto(await vignette(fichier))
+      setOuvert(false)
       pushToast({ title: 'Photo enregistrée', detail: 'Elle reste sur cet appareil.', tone: 'mint', icon: 'Camera' })
     } catch (erreur) {
       const cause = erreur instanceof Error ? erreur.message : 'lecture'
@@ -552,37 +519,107 @@ function PhotoProfil({ profile }: { profile: Profile }) {
     }
   }
 
+  const degres = Math.round(Math.min(1, Math.max(0, part)) * 360)
+
   return (
-    <div className="mt-4">
-      <p className="text-[0.8rem] font-semibold text-ink-soft">Votre photo</p>
-      <div className="mt-2 flex flex-wrap items-center gap-2">
-        <input
-          ref={champ}
-          type="file"
-          accept="image/*"
-          className="hidden"
-          onChange={(event) => void choisir(event.target.files?.[0])}
-        />
-        <Button
-          size="sm"
-          variant="outline"
-          icon="Camera"
-          onClick={() => champ.current?.click()}
-          disabled={occupe}
-        >
-          {profile.photo ? 'Changer la photo' : 'Ajouter une photo'}
-        </Button>
-        {profile.photo && (
-          <Button size="sm" variant="ghost" icon="X" onClick={() => setPhoto(undefined)}>
-            Retirer
-          </Button>
+    <>
+      <input
+        ref={champ}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(event) => void choisir(event.target.files?.[0])}
+      />
+
+      <button
+        type="button"
+        onClick={() => setOuvert((valeur) => !valeur)}
+        aria-expanded={ouvert}
+        aria-label={`Changer d’avatar — profil complété à ${Math.round(part * 100)} %`}
+        className="relative shrink-0 rounded-full p-[3px] transition active:scale-95"
+        style={{ background: `conic-gradient(var(--c-brand) ${degres}deg, var(--c-line) 0)` }}
+      >
+        <span className="block rounded-full bg-surface p-[2px]">
+          <Avatar photo={profile.photo} avatar={profile.avatar} displayName={profile.displayName} size={56} />
+        </span>
+        <span className="absolute -bottom-0.5 -right-0.5 grid size-6 place-items-center rounded-full border-2 border-surface bg-brand text-on-accent">
+          <Icon name="Camera" size={12} />
+        </span>
+      </button>
+
+      <AnimatePresence>
+        {ouvert && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.2 }}
+            className="w-full overflow-hidden"
+          >
+            <div className="mt-4 rounded-2xl border border-line bg-surface-2 p-3">
+              <p className="text-[0.8rem] font-semibold text-ink-soft">Votre avatar</p>
+              <div className="mt-2.5 flex flex-wrap gap-2">
+                {/* La photo d'abord : c'est le choix qu'on vient chercher. */}
+                <button
+                  type="button"
+                  onClick={() => champ.current?.click()}
+                  disabled={occupe}
+                  aria-label={profile.photo ? 'Changer la photo' : 'Choisir une photo'}
+                  className={clsx(
+                    'grid size-11 place-items-center rounded-full border-2 border-dashed transition',
+                    profile.photo ? 'border-brand text-brand-deep' : 'border-line-strong text-ink-soft hover:border-brand',
+                  )}
+                >
+                  <Icon name="Camera" size={18} />
+                </button>
+
+                {/* Puis l'initiale, qui est l'avatar par défaut. */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAvatar(undefined)
+                    setPhoto(undefined)
+                    setOuvert(false)
+                  }}
+                  aria-pressed={!profile.avatar && !profile.photo}
+                  aria-label="Utiliser mon initiale"
+                  className={clsx(
+                    'grid size-11 place-items-center rounded-full border-2 transition',
+                    !profile.avatar && !profile.photo
+                      ? 'border-brand'
+                      : 'border-transparent hover:border-line-strong',
+                  )}
+                >
+                  <Avatar displayName={profile.displayName} size={36} />
+                </button>
+
+                {EMBLEMES.map((embleme) => (
+                  <button
+                    key={embleme.id}
+                    type="button"
+                    onClick={() => {
+                      setAvatar(embleme.id)
+                      setPhoto(undefined)
+                      setOuvert(false)
+                    }}
+                    aria-pressed={!profile.photo && profile.avatar === embleme.id}
+                    aria-label={`Emblème ${embleme.id}`}
+                    className={clsx(
+                      'grid size-11 place-items-center rounded-full border-2 transition',
+                      !profile.photo && profile.avatar === embleme.id
+                        ? 'border-brand'
+                        : 'border-transparent hover:border-line-strong',
+                    )}
+                  >
+                    <Avatar avatar={embleme.id} displayName={profile.displayName} size={36} />
+                  </button>
+                ))}
+              </div>
+            </div>
+          </motion.div>
         )}
-      </div>
-      <p className="mt-2 text-[0.76rem] leading-snug text-ink-muted">
-        L’image est réduite à 256 px et conservée sur cet appareil uniquement. Elle ne sera envoyée
-        nulle part tant que la synchronisation n’existe pas.
-      </p>
-    </div>
+      </AnimatePresence>
+    </>
   )
 }
 
