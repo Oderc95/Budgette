@@ -183,11 +183,23 @@ export function Dashboard() {
             prévisions restantes
           </p>
         </div>
-        <div className="flex flex-wrap gap-2 border-t border-line px-5 py-3">
-          <Button icon="Plus" className="flex-1" disabled={summary.closed} onClick={() => setOperation(true)}>
+        {/*
+          Côte à côte sur un écran étroit, les deux libellés passaient à la
+          ligne et l'icône se retrouvait seule à gauche d'un texte centré :
+          deux pavés de travers. Ils s'empilent tant que la largeur ne
+          permet pas de les écrire sur une ligne.
+        */}
+        <div className="flex flex-col gap-2 border-t border-line px-5 py-3 sm:flex-row">
+          <Button
+            icon="Plus"
+            className="sm:flex-1"
+            full
+            disabled={summary.closed}
+            onClick={() => setOperation(true)}
+          >
             Ajouter une opération
           </Button>
-          <Link to="/mois" className="flex-1">
+          <Link to="/mois" className="sm:flex-1">
             <Button variant="outline" icon="CalendarDays" full>
               Voir mon mois
             </Button>

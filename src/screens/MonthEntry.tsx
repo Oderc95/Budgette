@@ -188,11 +188,17 @@ export function MonthEntry() {
       <PanneauOperation ouvert={operation} month={month} onClose={() => setOperation(false)} />
 
       <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
+        {/*
+          Le sélecteur de mois est le seul objet de sa ligne sur un écran
+          étroit : collé à gauche, il semblait avoir perdu son voisin. Il se
+          centre tant que la largeur ne donne rien d'autre à aligner — même
+          traitement que le sélecteur d'année.
+        */}
+        <div className="w-full min-w-0 text-center sm:w-auto sm:text-left">
           <p className="eyebrow">Saisie mensuelle</p>
           {/* La puce d'état passe à la ligne plutôt que de pousser le sélecteur
               de mois hors de l'écran sur les petites largeurs. */}
-          <div className="mt-1 flex flex-wrap items-center gap-2">
+          <div className="mt-1 flex flex-wrap items-center justify-center gap-2 sm:justify-start">
             <button
               type="button"
               onClick={() => setMonth(addMonths(month, -1))}
@@ -216,6 +222,13 @@ export function MonthEntry() {
             >
               <Icon name="ChevronRight" size={16} />
             </button>
+          </div>
+          {/*
+            L'état du mois sur sa propre ligne. Posé à côté du sélecteur, il
+            le poussait de côté : le nom du mois n'était plus au milieu de
+            l'écran, il était au milieu de ce qui restait.
+          */}
+          <p className="mt-2">
             {locked ? (
               <Chip tone="mint" icon="Lock">
                 Clôturé
@@ -225,27 +238,43 @@ export function MonthEntry() {
                 En cours
               </Chip>
             )}
-          </div>
+          </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex w-full flex-wrap items-center justify-center gap-2 sm:w-auto sm:justify-end">
           {previous && !locked && (
-            <Button size="sm" variant="outline" icon="Undo2" onClick={copyPrevious}>
+            <Button
+              variant="outline"
+              icon="Undo2"
+              className="w-full sm:w-auto"
+              onClick={copyPrevious}
+            >
               Reprendre {monthLabel(previous.month).split(' ')[0]}
             </Button>
           )}
+          {/*
+            Sur un écran étroit, l'action du mois prend toute la largeur :
+            un bouton de la taille de son libellé, posé au bout d'une ligne,
+            ne se lisait pas comme une action.
+          */}
           {locked ? (
-            <Button size="sm" variant="ghost" icon="RotateCcw" onClick={() => reopenMonth(month)}>
-              Rouvrir
+            <Button
+              variant="outline"
+              icon="RotateCcw"
+              className="w-full sm:w-auto"
+              onClick={() => reopenMonth(month)}
+            >
+              Rouvrir le mois
             </Button>
           ) : (
             <Button
               icon="BookCheck"
+              className="w-full sm:w-auto"
               onClick={() => setClosing(true)}
               disabled={filledCount === 0}
               data-lecon="cloture"
             >
-              Clôturer
+              Clôturer {monthLabel(month).split(' ')[0]}
             </Button>
           )}
         </div>
@@ -895,21 +924,29 @@ export function MonthEntry() {
       */}
       {locked ? (
         <Card>
-          <div className="flex flex-wrap items-center gap-3 px-5 py-4">
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-mint-soft text-mint-deep">
-              <Icon name="BookCheck" size={18} />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-[0.95rem] font-semibold text-ink">
-                {monthLabel(month)} est clôturé
+          {/*
+            Le bouton passe sous le texte sur un écran étroit. Posé à côté,
+            il ne laissait au libellé que quelques caractères par ligne.
+          */}
+          <div className="px-5 py-4">
+            <div className="flex items-center gap-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-mint-soft text-mint-deep">
+                <Icon name="BookCheck" size={18} />
               </span>
-              <span className="block text-[0.8rem] leading-snug text-ink-soft">
-                Il est rangé dans votre historique. Rouvrez-le si une ligne manque.
+              <span className="min-w-0 flex-1">
+                <span className="block text-[0.95rem] font-semibold text-ink">
+                  {monthLabel(month)} est clôturé
+                </span>
+                <span className="block text-[0.8rem] leading-snug text-ink-soft">
+                  Il est rangé dans votre historique. Rouvrez-le si une ligne manque.
+                </span>
               </span>
-            </span>
-            <Button variant="outline" icon="RotateCcw" onClick={() => reopenMonth(month)}>
-              Rouvrir le mois
-            </Button>
+            </div>
+            <div className="mt-3.5">
+              <Button variant="outline" full icon="RotateCcw" onClick={() => reopenMonth(month)}>
+                Rouvrir le mois
+              </Button>
+            </div>
           </div>
         </Card>
       ) : (

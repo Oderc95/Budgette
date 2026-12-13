@@ -194,7 +194,7 @@ interface AppState {
   /** Renomme un projet, change sa cible ou son échéance. */
   updateProject: (
     pocketId: string,
-    patch: Partial<Pick<SavingsPocket, 'label' | 'target' | 'deadline' | 'icon' | 'tone'>>,
+    patch: Partial<Pick<SavingsPocket, 'label' | 'target' | 'deadline' | 'icon' | 'tone' | 'archived'>>,
   ) => void
   addTag: (tag: Tag) => void
   setLineDetails: (

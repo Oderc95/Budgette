@@ -185,12 +185,13 @@ export function Year() {
                 />
                 <span
                   className={clsx(
-                    'font-display text-[1.05rem] leading-none',
+                    'min-w-0 truncate font-display text-[1.05rem] leading-none',
                     courant ? 'text-brand-deep' : 'text-ink',
                   )}
                 >
                   {MOIS_PLEINS[m.index]}
                 </span>
+                </button>
                 {/*
                   Statut explicite, et trois seulement, ceux du cahier des
                   charges. « En cours » couvre le mois du jour et tout mois
@@ -198,17 +199,6 @@ export function Year() {
                   annoncerait « à préparer » donnerait le sentiment d'avoir
                   perdu son travail.
                 */}
-                {m.budget?.closed ? (
-                  <span className="chip bg-mint-soft px-1.5 py-0 text-[0.62rem] text-mint-deep">
-                    <Icon name="Check" size={10} />
-                    Clôturé
-                  </span>
-                ) : courant || suivi ? (
-                  <span className="chip bg-brand-soft px-1.5 py-0 text-[0.62rem] text-brand-deep">En cours</span>
-                ) : (
-                  <span className="chip bg-surface-2 px-1.5 py-0 text-[0.62rem] text-ink-muted">À préparer</span>
-                )}
-                </button>
                 <button
                   type="button"
                   onClick={() => setCreating(m.key)}
@@ -220,9 +210,36 @@ export function Year() {
                 </button>
               </header>
 
-              {/* Replié, la case garde le seul chiffre qui dit à quoi s'attendre. */}
+              {/*
+                Statut explicite, et trois seulement, ceux du cahier des
+                charges. « En cours » couvre le mois du jour et tout mois
+                déjà saisi mais pas encore arrêté : un mois rempli qu'on
+                annoncerait « à préparer » donnerait le sentiment d'avoir
+                perdu son travail.
+
+                Il vit sous le nom du mois et non à côté : à deux colonnes,
+                une pastille posée dans l'en-tête chevauchait le « + ».
+                Replié, il partage sa ligne avec le prévu.
+              */}
+              <div className="mt-2 flex items-center gap-2">
+                {m.budget?.closed ? (
+                  <span className="chip shrink-0 bg-mint-soft px-1.5 py-0 text-[0.62rem] text-mint-deep">
+                    <Icon name="Check" size={10} />
+                    Clôturé
+                  </span>
+                ) : courant || suivi ? (
+                  <span className="chip shrink-0 bg-brand-soft px-1.5 py-0 text-[0.62rem] text-brand-deep">
+                    En cours
+                  </span>
+                ) : (
+                  <span className="chip shrink-0 bg-surface-2 px-1.5 py-0 text-[0.62rem] text-ink-muted">
+                    À préparer
+                  </span>
+                )}
+              </div>
+
               {!ouvert && (
-                <p className="tabular mt-2 text-[0.78rem] text-ink-muted">
+                <p className="tabular mt-1.5 text-[0.78rem] text-ink-muted">
                   {totalPrevu > 0 ? (
                     <>
                       Prévu <span className="font-semibold text-ink">{euro(totalPrevu)}</span>

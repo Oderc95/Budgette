@@ -15,7 +15,7 @@ import { Avatar } from './Avatar'
 import { useCascade } from '../lib/useCascade'
 import { monthKey } from '../lib/format'
 import { reglerBarresSysteme } from '../lib/native'
-import { CONDITION_SECTION, objectifManquant, sectionsOuvertes, type SectionId } from '../domain/progression'
+import { CONDITION_SECTION, projetManquant, sectionsOuvertes, type SectionId } from '../domain/progression'
 
 /**
  * Ordre de lecture des écrans : il donne la direction des transitions. Aller
@@ -61,8 +61,8 @@ const NAV: { to: string; label: string; icon: string; end?: boolean; section: Se
 
 /**
  * Pastille d'appel, empruntée aux jeux : un point d'exclamation qui bat sur
- * l'onglet où quelque chose attend. Elle ne s'affiche que sur Objectifs, et
- * seulement tant qu'aucun objectif n'existe.
+ * l'onglet où quelque chose attend. Elle ne s'affiche que sur Projets, et
+ * seulement tant qu'aucun projet n'est ouvert.
  */
 function Pastille({ className }: { className?: string }) {
   return (
@@ -204,7 +204,7 @@ export function Layout() {
   useEffect(() => {
     syncQuetes()
   }, [budgets, goals, pockets, syncQuetes])
-  const reclame = objectifManquant({ goals })
+  const reclame = projetManquant({ pockets })
 
   /*
    * Les cinq destinations du cahier des charges, et rien d'autre.

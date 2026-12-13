@@ -159,7 +159,15 @@ export function completude(etat: EtatCompte): number {
   return pas.filter((p) => p.fait).length / pas.length
 }
 
-/** Vrai quand aucun objectif n'est défini : la section réclame une visite. */
-export function objectifManquant(etat: Pick<EtatCompte, 'goals'>): boolean {
-  return !etat.goals.some((goal) => !goal.archived)
+/**
+ * Vrai quand aucun projet n'est ouvert : l'onglet réclame une visite.
+ *
+ * Elle lisait auparavant les *objectifs*, alors que l'onglet « Projets »
+ * gère des *poches d'épargne* et que l'écran des objectifs ne figure plus
+ * dans la navigation. Rien de ce qu'on faisait dans l'onglet ne pouvait
+ * donc éteindre la pastille : créer un projet, verser, atteindre la cible,
+ * elle restait allumée à vie.
+ */
+export function projetManquant(etat: Pick<EtatCompte, 'pockets'>): boolean {
+  return !etat.pockets.some((pocket) => !pocket.archived)
 }
