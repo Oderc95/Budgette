@@ -240,7 +240,6 @@ export function MonthEntry() {
             </Button>
           ) : (
             <Button
-              size="sm"
               icon="BookCheck"
               onClick={() => setClosing(true)}
               disabled={filledCount === 0}
@@ -888,6 +887,60 @@ export function MonthEntry() {
         {CATEGORIES.length} catégories disponibles. Les charges marquées comme récurrentes restent affichées d’un mois
         sur l’autre, même vides, pour que rien ne soit oublié.
       </p>
+
+      {/*
+        Le même geste, à la fin de la page. L'en-tête part au défilement dès
+        qu'on entre dans la saisie : qui arrive au bas de son mois, ayant tout
+        pointé, doit y trouver la suite sans remonter la chercher.
+      */}
+      {locked ? (
+        <Card>
+          <div className="flex flex-wrap items-center gap-3 px-5 py-4">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-mint-soft text-mint-deep">
+              <Icon name="BookCheck" size={18} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[0.95rem] font-semibold text-ink">
+                {monthLabel(month)} est clôturé
+              </span>
+              <span className="block text-[0.8rem] leading-snug text-ink-soft">
+                Il est rangé dans votre historique. Rouvrez-le si une ligne manque.
+              </span>
+            </span>
+            <Button variant="outline" icon="RotateCcw" onClick={() => reopenMonth(month)}>
+              Rouvrir le mois
+            </Button>
+          </div>
+        </Card>
+      ) : (
+        <Card className="overflow-hidden">
+          <div className="brand-gradient h-1" aria-hidden />
+          <div className="px-5 py-5">
+            <p className="eyebrow">Terminer le mois</p>
+            <h2 className="mt-1 font-display text-[1.3rem] leading-tight text-ink">
+              Clôturer {monthLabel(month)}
+            </h2>
+            <p className="mt-1.5 text-[0.85rem] leading-relaxed text-ink-soft">
+              {filledCount === 0
+                ? 'Saisissez au moins une ligne : il n’y a encore rien à figer.'
+                : aPointer.length > 0
+                  ? `Le mois sera figé et rejoindra votre historique. Il reste ${aPointer.length} ligne${aPointer.length > 1 ? 's' : ''} à pointer — vous pourrez les marquer payées juste avant.`
+                  : 'Tout est pointé. Le mois sera figé, rejoindra votre historique et ouvrira votre bilan — et il se rouvre à tout moment.'}
+            </p>
+            <div className="mt-4">
+              <Button
+                size="lg"
+                full
+                icon="BookCheck"
+                onClick={() => setClosing(true)}
+                disabled={filledCount === 0}
+              >
+                Clôturer {monthLabel(month)}
+              </Button>
+            </div>
+          </div>
+        </Card>
+      )}
 
       {/* Clôture du mois */}
       <AnimatePresence>

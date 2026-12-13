@@ -774,27 +774,28 @@ export const useApp = create<AppState>()(
             ...nouveauxBadges.map((badgeId) => ({ badgeId, unlockedAt: new Date().toISOString() })),
           ],
           profile: { ...current.profile, xp: current.profile.xp + gain },
-          /*
-           * Une seule notification, même quand plusieurs quêtes tombent
-           * ensemble : la première saisie en valide quatre d'un coup, et
-           * quatre bulles empilées noieraient le message.
-           */
-          toasts: [
-            ...current.toasts,
-            {
-              id: Date.now(),
-              title:
-                nouvelles.length === 0
-                  ? `${nouveauxBadges.length} badge${nouveauxBadges.length > 1 ? 's' : ''} débloqué${nouveauxBadges.length > 1 ? 's' : ''}`
-                  : nouvelles.length === 1
-                    ? nouvelles[0].titre
-                    : `${nouvelles.length} quêtes validées`,
-              body: `+${gain} XP`,
-              tone: 'amber' as const,
-              icon: 'Trophy',
-            },
-          ],
         }))
+
+        /*
+         * Une seule notification, même quand plusieurs quêtes tombent
+         * ensemble : la première saisie en valide quatre d'un coup, et
+         * quatre bulles empilées noieraient le message.
+         *
+         * Elle passe par `pushToast` et non par la liste directement : c'est
+         * `pushToast` qui arme le minuteur de disparition. Écrite à la main,
+         * la bulle restait à l'écran jusqu'à ce qu'on la touche.
+         */
+        get().pushToast({
+          title:
+            nouvelles.length === 0
+              ? `${nouveauxBadges.length} badge${nouveauxBadges.length > 1 ? 's' : ''} débloqué${nouveauxBadges.length > 1 ? 's' : ''}`
+              : nouvelles.length === 1
+                ? nouvelles[0].titre
+                : `${nouvelles.length} quêtes validées`,
+          detail: `+${gain} XP`,
+          tone: 'amber',
+          icon: 'Trophy',
+        })
       },
 
       setStrategy: (strategyId) =>
@@ -869,8 +870,9 @@ export const useApp = create<AppState>()(
           // Une notification identique déjà visible est remplacée plutôt
           // qu'empilée : cliquer cinq fois sur une stratégie ne doit pas
           // produire cinq bandeaux superposés.
-          const others = state.toasts.filter((t) => !(t.title === toast.title && t.detail === toast.detail))
-          return { toasts: [...others, { ...toast, id }].slice(-3) }
+          const jumelle = state.toasts.find((t) => t.title === toast.title && t.detail === toast.detail)
+          if (jumelle) return state
+          return { toasts: [...state.toasts, { ...toast, id }].slice(-3) }
         })
         window.setTimeout(() => get().dismissToast(id), 4600)
       },
